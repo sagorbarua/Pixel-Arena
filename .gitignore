@@ -1,38 +1,8 @@
-# Dependencies
 node_modules/
-
-# Environment variables and secrets
+dist/
 .env
 .env.*
 !.env.example
-
-# Production builds
-dist/
-dist-ssr/
-
-# Logs
-logs/
-*.log
-
-# Testing
+*.local
 coverage/
-test-results/
-playwright-report/
-
-# IDE configuration
-.vscode/
-.idea/
-
-# Operating system files
-.DS_Store
-Thumbs.db
-
-# Deployment
-.netlify/
-.vercel/
-
-# Private keys and certificates
-*.pem
-*.key
-*.pfx
-*.p12
+*.log

@@ -1,0 +1,140 @@
+
+> pixel-arena@2.0.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: HTTPS only outside localhost
+ok 1 - HTTPS only outside localhost
+  ---
+  duration_ms: 1.250167
+  type: 'test'
+  ...
+# Subtest: requests restricted to configured origin and API paths
+ok 2 - requests restricted to configured origin and API paths
+  ---
+  duration_ms: 31.139479
+  type: 'test'
+  ...
+# Subtest: mutations require CSRF token
+ok 3 - mutations require CSRF token
+  ---
+  duration_ms: 0.921712
+  type: 'test'
+  ...
+# Subtest: errors hide raw server response; non-JSON rejected
+ok 4 - errors hide raw server response; non-JSON rejected
+  ---
+  duration_ms: 0.680517
+  type: 'test'
+  ...
+# Subtest: price calculated from player count and duration; 10 minute hold
+ok 5 - price calculated from player count and duration; 10 minute hold
+  ---
+  duration_ms: 1.597372
+  type: 'test'
+  ...
+# Subtest: invalid players, hours, dates and opening hours rejected
+ok 6 - invalid players, hours, dates and opening hours rejected
+  ---
+  duration_ms: 0.25832
+  type: 'test'
+  ...
+# Subtest: unavailable console rejected
+ok 7 - unavailable console rejected
+  ---
+  duration_ms: 0.193613
+  type: 'test'
+  ...
+# Subtest: overlap blocked, adjacent slot allowed
+ok 8 - overlap blocked, adjacent slot allowed
+  ---
+  duration_ms: 0.434707
+  type: 'test'
+  ...
+# Subtest: expired hold frees slot and cannot be paid
+ok 9 - expired hold frees slot and cannot be paid
+  ---
+  duration_ms: 0.294845
+  type: 'test'
+  ...
+# Subtest: successful payment and repeated settlement
+ok 10 - successful payment and repeated settlement
+  ---
+  duration_ms: 0.215926
+  type: 'test'
+  ...
+# Subtest: cancelled payment releases slot
+ok 11 - cancelled payment releases slot
+  ---
+  duration_ms: 0.327154
+  type: 'test'
+  ...
+# Subtest: only admin cancels, refunds at 30-minute boundary
+ok 12 - only admin cancels, refunds at 30-minute boundary
+  ---
+  duration_ms: 0.23227
+  type: 'test'
+  ...
+# Subtest: admin cannot end early; completed hours preserved
+ok 13 - admin cannot end early; completed hours preserved
+  ---
+  duration_ms: 1.345712
+  type: 'test'
+  ...
+# Subtest: invoice ownership and successful payment checks
+ok 14 - invoice ownership and successful payment checks
+  ---
+  duration_ms: 0.515228
+  type: 'test'
+  ...
+# Subtest: profile validation and field allowlist
+ok 15 - profile validation and field allowlist
+  ---
+  duration_ms: 1.199461
+  type: 'test'
+  ...
+# Subtest: international Bangladesh phone accepted
+ok 16 - international Bangladesh phone accepted
+  ---
+  duration_ms: 0.21817
+  type: 'test'
+  ...
+# Subtest: station validation and allowlist
+ok 17 - station validation and allowlist
+  ---
+  duration_ms: 0.23178
+  type: 'test'
+  ...
+# Subtest: demo login accepts fixture credentials only
+ok 18 - demo login accepts fixture credentials only
+  ---
+  duration_ms: 0.163046
+  type: 'test'
+  ...
+# Subtest: registration discards password and role injection
+ok 19 - registration discards password and role injection
+  ---
+  duration_ms: 0.328856
+  type: 'test'
+  ...
+# Subtest: CSV formula injection and quotes neutralized
+ok 20 - CSV formula injection and quotes neutralized
+  ---
+  duration_ms: 0.300694
+  type: 'test'
+  ...
+# Subtest: demo requires explicit production opt-in; unsupported live mode fails closed
+ok 21 - demo requires explicit production opt-in; unsupported live mode fails closed
+  ---
+  duration_ms: 0.128494
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 103.141325
