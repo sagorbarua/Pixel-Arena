@@ -1,5 +1,63 @@
 import React, { useState } from 'react';
-import { money } from '../../data.js';
-import { Head } from '../../components/UI.jsx';
+import { formatMoney } from '../../data.js';
+import { getHoursPlayed, getTotalSpent } from '../../domain/statistics.js';
+import { PageHeading } from '../../components/UI.jsx';
 import { csv } from '../../utils/csv.js';
-export default function Customers({ users, bookings }) { const [q, set] = useState(''); const rows = users.filter(u => u.role === 'customer' && (u.name + u.email).toLowerCase().includes(q.toLowerCase())).map(u => { const bs = bookings.filter(b => b.userId === u.id); return [u.name, u.email, u.phone, Math.round(bs.filter(b => b.status === 'Completed').reduce((a, b) => a + (b.played ?? b.hours), 0) * 10) / 10, bs.filter(b => b.payment === 'Success' && b.refund !== 'Refunded').reduce((a, b) => a + b.amount, 0)]; }); return <><Head title="Customers" sub="Customer accounts and gaming activity."><button className="outline" onClick={() => csv('customers', [['Name', 'Email', 'Phone', 'Hours', 'BDT spent'], ...rows])}>↓ Export CSV</button></Head><input placeholder="Search customers" value={q} onChange={e => set(e.target.value)}/><div className="panel desktop-table"><table><thead><tr>{['Name', 'Email', 'Phone', 'Hours', 'Total spent'].map(x => <th key={x}>{x}</th>)}</tr></thead><tbody>{rows.map(r => <tr key={r[1]}>{r.map((x, i) => <td key={i}>{i === 4 ? money(x) : x}</td>)}</tr>)}</tbody></table></div><div className="mobile-records">{rows.map(r => <div className="panel" key={r[1]}><h3>{r[0]}</h3><p>{r[1]}</p><p>{r[2]}</p><div className="row spaced"><span>{r[3]}h played</span><b>{money(r[4])}</b></div></div>)}</div></>; }
+export default function Customers({ users, bookings }) {
+    const [search, setSearch] = useState('');
+    const rows = users.filter(user => user.role === 'customer' && (user.name + user.email).toLowerCase().includes(search.toLowerCase())).map(user => {
+        const customerBookings = bookings.filter(booking => booking.userId === user.id);
+        return {
+            name: user.name,
+            email: user.email,
+            phone: user.phone,
+            hours: getHoursPlayed(customerBookings),
+            spent: getTotalSpent(customerBookings),
+        };
+    });
+    return <>
+        <PageHeading title="Customers" sub="Customer accounts and gaming activity.">
+            <button className="outline" onClick={() => csv('customers', [['Name', 'Email', 'Phone', 'Hours', 'BDT spent'], ...rows.map(row => [row.name, row.email, row.phone, row.hours, row.spent])])}>↓ Export CSV</button>
+        </PageHeading>
+        <input placeholder="Search customers" value={search} onChange={event => setSearch(event.target.value)} />
+        <div className="panel desktop-table">
+            <table>
+                <thead>
+                    <tr>
+                        {['Name', 'Email', 'Phone', 'Hours', 'Total spent'].map(value => <th key={value}>
+                            {value}
+                        </th>)}
+                    </tr>
+                </thead>
+                <tbody>
+                    {rows.map(row => <tr key={row.email}>
+                        <td>{row.name}</td>
+                        <td>{row.email}</td>
+                        <td>{row.phone}</td>
+                        <td>{row.hours}</td>
+                        <td>{formatMoney(row.spent)}</td>
+                    </tr>)}
+                </tbody>
+            </table>
+        </div>
+        <div className="mobile-records">
+            {rows.map(row => <div className="panel" key={row.email}>
+                <h3>
+                    {row.name}
+                </h3>
+                <p>
+                    {row.email}
+                </p>
+                <p>
+                    {row.phone}
+                </p>
+                <div className="row spaced">
+                    <span>{row.hours}h played</span>
+                    <b>
+                        {formatMoney(row.spent)}
+                    </b>
+                </div>
+            </div>)}
+        </div>
+    </>;
+}

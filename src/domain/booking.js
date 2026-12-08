@@ -1,41 +1,114 @@
-import { rates, day, start } from '../data.js';
-export const fmt = h => String(h).padStart(2, '0') + ':00';
+import { hourlyRates, getBookingStartTime, formatBangladeshDate } from '../data.js';
+
+// Keep the existing business hours until the separate booking-hours fix.
+export const OPENING_HOUR = 10;
+export const CLOSING_HOUR = 23;
+const HOUR_MS = 60 * 60 * 1000;
+const HOLD_MS = 10 * 60 * 1000;
+const REFUND_WINDOW_MS = 30 * 60 * 1000;
+
+export function formatHour(hour) {
+    return String(hour).padStart(2, '0') + ':00';
+}
+
 export function isSlotBlocked({ station, date, hours, hour }, bookings, now = Date.now()) {
-    if (!Number.isInteger(hours) || hours < 1 || hours > 5 || !Number.isInteger(hour) || hour < 10 || hour + hours > 23 || !/^\d{4}-\d{2}-\d{2}$/.test(date))
+    const validDuration = Number.isInteger(hours) && hours >= 1 && hours <= 5;
+    const withinBusinessHours = Number.isInteger(hour) && hour >= OPENING_HOUR && hour + hours <= CLOSING_HOUR;
+    if (!validDuration || !withinBusinessHours || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         return true;
-    const begin = start({ date, time: fmt(hour) });
-    if (!Number.isFinite(begin) || begin <= now || new Date(begin + 21600000).toISOString().slice(0, 10) !== date)
+    }
+
+    const beginsAt = getBookingStartTime({ date, time: formatHour(hour) });
+    if (!Number.isFinite(beginsAt) || beginsAt <= now || formatBangladeshDate(beginsAt) !== date) {
         return true;
-    return bookings.some(b => b.station === station && b.date === date && (b.status === 'Confirmed' || b.status === 'Pending' && b.expires > now) && hour < parseInt(b.time) + b.hours && hour + hours > parseInt(b.time));
+    }
+
+    // Adjacent sessions are allowed; overlapping active reservations are not.
+    return bookings.some(booking => {
+        const sameStationAndDate = booking.station === station && booking.date === date;
+        const active = booking.status === 'Confirmed' ||
+            (booking.status === 'Pending' && booking.expires > now);
+        const existingStart = parseInt(booking.time);
+        const overlaps = hour < existingStart + booking.hours && hour + hours > existingStart;
+        return sameStationAndDate && active && overlaps;
+    });
 }
+
 export function createHold({ station, date, time, hours, players, userId }, bookings, now = Date.now()) {
-    if (station?.status !== 'Available' || !Number.isInteger(players) || players < 1 || players > 4 || !/^\d{2}:00$/.test(time) || isSlotBlocked({ station: station.id, date, hours, hour: parseInt(time) }, bookings, now))
+    const validPlayers = Number.isInteger(players) && players >= 1 && players <= 4;
+    if (station?.status !== 'Available' || !validPlayers || !/^\d{2}:00$/.test(time)) {
         return null;
-    return { id: Math.max(now, ...bookings.map(b => b.id + 1)), userId, station: station.id, name: station.name, type: station.type, date, time, hours, players, amount: rates[players - 1] * hours, status: 'Pending', payment: 'Pending', refund: 'None', trx: '', expires: now + 600000 };
+    }
+    if (isSlotBlocked({ station: station.id, date, hours, hour: parseInt(time) }, bookings, now)) {
+        return null;
+    }
+    return {
+        id: Math.max(now, ...bookings.map(booking => booking.id + 1)),
+        userId,
+        station: station.id,
+        name: station.name,
+        type: station.type,
+        date,
+        time,
+        hours,
+        players,
+        amount: hourlyRates[players - 1] * hours,
+        status: 'Pending',
+        payment: 'Pending',
+        refund: 'None',
+        trx: '',
+        expires: now + HOLD_MS,
+    };
 }
-export function advanceBooking(b, now = Date.now()) {
-    if (b.status === 'Confirmed' && now >= start(b) + b.hours * 3600000)
-        return { ...b, status: 'Completed', played: b.hours };
-    if (b.status === 'Pending' && now >= b.expires)
-        return { ...b, status: 'Expired', payment: 'Failed' };
-    return b;
+
+export function advanceBooking(booking, now = Date.now()) {
+    if (booking.status === 'Confirmed' && now >= getBookingStartTime(booking) + booking.hours * HOUR_MS) {
+        return { ...booking, status: 'Completed', played: booking.hours };
+    }
+    if (booking.status === 'Pending' && now >= booking.expires) {
+        return { ...booking, status: 'Expired', payment: 'Failed' };
+    }
+    return booking;
 }
-export function settleHold(b, ok, now = Date.now()) {
-    if (b.status !== 'Pending')
-        return b;
-    if (now >= b.expires)
-        return advanceBooking(b, now);
-    return { ...b, status: ok ? 'Confirmed' : 'Cancelled', payment: ok ? 'Success' : 'Cancelled', trx: ok ? 'DEMO' + b.id : '', paid: ok ? new Date(now + 21600000).toISOString().slice(0, 10) : null };
+
+export function settleHold(booking, succeeded, now = Date.now()) {
+    if (booking.status !== 'Pending') {
+        return booking;
+    }
+    if (now >= booking.expires) {
+        return advanceBooking(booking, now);
+    }
+    return {
+        ...booking,
+        status: succeeded ? 'Confirmed' : 'Cancelled',
+        payment: succeeded ? 'Success' : 'Cancelled',
+        trx: succeeded ? 'DEMO' + booking.id : '',
+        paid: succeeded ? formatBangladeshDate(now) : null,
+    };
 }
-export function cancelBooking(b, admin, now = Date.now()) {
-    if (!admin || b.status !== 'Confirmed' || now >= start(b))
-        return b;
-    const refund = b.payment === 'Success' && now <= start(b) - 1800000;
-    return { ...b, status: 'Cancelled', refund: refund ? 'Refunded' : 'None', refunded: refund ? new Date(now + 21600000).toISOString().slice(0, 10) : null };
+
+export function cancelBooking(booking, isAdmin, now = Date.now()) {
+    if (!isAdmin || booking.status !== 'Confirmed' || now >= getBookingStartTime(booking)) {
+        return booking;
+    }
+    const eligibleForRefund = booking.payment === 'Success' && now <= getBookingStartTime(booking) - REFUND_WINDOW_MS;
+    return {
+        ...booking,
+        status: 'Cancelled',
+        refund: eligibleForRefund ? 'Refunded' : 'None',
+        refunded: eligibleForRefund ? formatBangladeshDate(now) : null,
+    };
 }
-export function endBooking(b, admin, now = Date.now()) {
-    if (!admin || b.status !== 'Confirmed' || now < start(b))
-        return b;
-    return { ...b, status: 'Completed', played: Math.min(b.hours, (now - start(b)) / 3600000) };
+
+export function endBooking(booking, isAdmin, now = Date.now()) {
+    if (!isAdmin || booking.status !== 'Confirmed' || now < getBookingStartTime(booking)) {
+        return booking;
+    }
+    const playedHours = Math.min(booking.hours, (now - getBookingStartTime(booking)) / HOUR_MS);
+    return { ...booking, status: 'Completed', played: playedHours };
 }
-export function canAccessInvoice(user, b) { return !!user && b?.payment === 'Success' && (user.role === 'admin' || b.userId === user.id); }
+
+export function canAccessInvoice(user, booking) {
+    return !!user && booking?.payment === 'Success' &&
+        (user.role === 'admin' || booking.userId === user.id);
+}

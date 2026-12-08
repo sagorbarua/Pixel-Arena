@@ -1,5 +1,69 @@
 import React, { useState } from 'react';
-import { money, start } from '../../data.js';
-import { Head, Filter, tag } from '../../components/UI.jsx';
-import { fmt } from '../../domain/booking.js';
-export default function Bookings({ bookings, admin = false, customer, now, cancel, end }) { const [filter, set] = useState('All'), [q, sq] = useState(''); const list = bookings.filter(b => (filter === 'All' || b.status === filter) && (!admin || `${customer(b).name} ${b.name} ${b.id}`.toLowerCase().includes(q.toLowerCase()))); return <><Head title={admin ? 'Booking management' : 'My bookings'} sub="Upcoming and past gaming sessions."><Filter value={filter} set={set} options={['Confirmed', 'Completed', 'Cancelled', 'Pending', 'Expired']}/></Head>{admin && <input placeholder="Search bookings" value={q} onChange={e => sq(e.target.value)}/>}<div className={admin ? 'record-grid' : ''}>{list.map(b => { const active = b.status === 'Confirmed' && now >= start(b), left = Math.max(0, start(b) + b.hours * 3600000 - now), s = Math.floor(left / 1000), clock = [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(n => String(n).padStart(2, '0')).join(':'); return <article key={b.id} className="panel"><div className="row"><div><h3>{b.name}</h3><p className="muted">{admin ? customer(b).name + ' · ' : ''}BK-{b.id}</p></div>{tag(b.status)}</div><div className="details">{[['Date', b.date], ['Time', b.time + ' – ' + fmt(parseInt(b.time) + b.hours)], ['Players', b.players], ['Duration', b.hours + 'h']].map(([k, v]) => <div key={k}><small>{k}</small><b>{v}</b></div>)}</div>{active && <><div className="eye">SESSION TIME REMAINING</div><h1 className="timer">{clock}</h1><div className="hp">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < Math.ceil(10 * left / (b.hours * 3600000)) ? 'filled' : ''}/>)}</div></>}<div className="row total"><b>{money(b.amount)}</b>{tag(b.payment)}</div><p className="muted spaced">Refund: {b.refund}</p>{admin && b.status === 'Confirmed' && <div className="actions">{!active && <button className="danger" onClick={() => cancel(b)}>Cancel booking</button>}{active && <button className="outline" onClick={() => end(b)}>End session</button>}</div>}</article>; })}</div>{!list.length && <p className="panel muted">No matching bookings.</p>}</>; }
+import { formatMoney, getBookingStartTime } from '../../data.js';
+import { PageHeading, Filter, renderStatusTag } from '../../components/UI.jsx';
+import { formatHour } from '../../domain/booking.js';
+export default function Bookings({ bookings, admin = false, customer, now, cancel, end }) {
+    const [filter, setFilter] = useState('All');
+    const [search, setSearch] = useState('');
+    const filteredBookings = bookings.filter(booking => (filter === 'All' || booking.status === filter) && (!admin || `${customer(booking).name} ${booking.name} ${booking.id}`.toLowerCase().includes(search.toLowerCase())));
+    return <>
+        <PageHeading title={admin ? 'Booking management' : 'My bookings'} sub="Upcoming and past gaming sessions.">
+            <Filter
+                value={filter}
+                set={setFilter}
+                options={['Confirmed', 'Completed', 'Cancelled', 'Pending', 'Expired']}
+            />
+        </PageHeading>
+        {admin && <input placeholder="Search bookings" value={search} onChange={event => setSearch(event.target.value)} />}
+        <div className={admin ? 'record-grid' : ''}>
+            {filteredBookings.map(booking => {
+                const sessionActive = booking.status === 'Confirmed' && now >= getBookingStartTime(booking);
+                const remainingMs = Math.max(0, getBookingStartTime(booking) + booking.hours * 3600000 - now);
+                const remainingSeconds = Math.floor(remainingMs / 1000);
+                const clock = [Math.floor(remainingSeconds / 3600), Math.floor(remainingSeconds % 3600 / 60), remainingSeconds % 60].map(part => String(part).padStart(2, '0')).join(':');
+                return <article key={booking.id} className="panel">
+                    <div className="row">
+                        <div>
+                            <h3>
+                                {booking.name}
+                            </h3>
+                            <p className="muted">{admin ? customer(booking).name + ' · ' : ''}BK-{booking.id}</p>
+                        </div>
+                        {renderStatusTag(booking.status)}
+                    </div>
+                    <div className="details">
+                        {[['Date', booking.date], ['Time', booking.time + ' – ' + formatHour(parseInt(booking.time) + booking.hours)], ['Players', booking.players], ['Duration', booking.hours + 'h']].map(([label, value]) => <div key={label}>
+                            <small>
+                                {label}
+                            </small>
+                            <b>
+                                {value}
+                            </b>
+                        </div>)}
+                    </div>
+                    {sessionActive && <>
+                        <div className="eye">SESSION TIME REMAINING</div>
+                        <h1 className="timer">
+                            {clock}
+                        </h1>
+                        <div className="hp">
+                            {Array.from({ length: 10 }, (_, index) => <i key={index} className={index < Math.ceil(10 * remainingMs / (booking.hours * 3600000)) ? 'filled' : ''} />)}
+                        </div>
+                    </>}
+                    <div className="row total">
+                        <b>
+                            {formatMoney(booking.amount)}
+                        </b>
+                        {renderStatusTag(booking.payment)}
+                    </div>
+                    <p className="muted spaced">Refund: {booking.refund}</p>
+                    {admin && booking.status === 'Confirmed' && <div className="actions">
+                        {!sessionActive && <button className="danger" onClick={() => cancel(booking)}>Cancel booking</button>}
+                        {sessionActive && <button className="outline" onClick={() => end(booking)}>End session</button>}
+                    </div>}
+                </article>;
+            })}
+        </div>
+        {!filteredBookings.length && <p className="panel muted">No matching bookings.</p>}
+    </>;
+}

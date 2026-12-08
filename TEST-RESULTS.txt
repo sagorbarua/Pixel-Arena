@@ -1,140 +1,196 @@
+PIXEL ARENA — Human-readable frontend refactor
 
-> pixel-arena@2.0.0 test
-> node --test tests/*.test.js
+Reference: frontend-refactored ZIP + Commit 23 API patch + static profile-cover patch.
+Node: v22.16.0
 
+Baseline before refactoring: 24/24 unit tests passed.
+
+Final automated unit tests:
 TAP version 13
 # Subtest: HTTPS only outside localhost
 ok 1 - HTTPS only outside localhost
   ---
-  duration_ms: 1.250167
+  duration_ms: 1.281572
   type: 'test'
   ...
 # Subtest: requests restricted to configured origin and API paths
 ok 2 - requests restricted to configured origin and API paths
   ---
-  duration_ms: 31.139479
+  duration_ms: 26.364609
   type: 'test'
   ...
 # Subtest: mutations require CSRF token
 ok 3 - mutations require CSRF token
   ---
-  duration_ms: 0.921712
+  duration_ms: 1.233529
   type: 'test'
   ...
 # Subtest: errors hide raw server response; non-JSON rejected
 ok 4 - errors hide raw server response; non-JSON rejected
   ---
-  duration_ms: 0.680517
+  duration_ms: 0.604682
+  type: 'test'
+  ...
+# Subtest: rejects base paths and ambiguous request paths before fetching
+ok 5 - rejects base paths and ambiguous request paths before fetching
+  ---
+  duration_ms: 0.436287
+  type: 'test'
+  ...
+# Subtest: query values encoded without changing destination
+ok 6 - query values encoded without changing destination
+  ---
+  duration_ms: 0.57761
+  type: 'test'
+  ...
+# Subtest: no redirect following or HTTP caching; malformed JSON sanitized
+ok 7 - no redirect following or HTTP caching; malformed JSON sanitized
+  ---
+  duration_ms: 0.583149
   type: 'test'
   ...
 # Subtest: price calculated from player count and duration; 10 minute hold
-ok 5 - price calculated from player count and duration; 10 minute hold
+ok 8 - price calculated from player count and duration; 10 minute hold
   ---
-  duration_ms: 1.597372
+  duration_ms: 1.882568
   type: 'test'
   ...
 # Subtest: invalid players, hours, dates and opening hours rejected
-ok 6 - invalid players, hours, dates and opening hours rejected
+ok 9 - invalid players, hours, dates and opening hours rejected
   ---
-  duration_ms: 0.25832
+  duration_ms: 0.289987
   type: 'test'
   ...
 # Subtest: unavailable console rejected
-ok 7 - unavailable console rejected
+ok 10 - unavailable console rejected
   ---
-  duration_ms: 0.193613
+  duration_ms: 0.229496
   type: 'test'
   ...
 # Subtest: overlap blocked, adjacent slot allowed
-ok 8 - overlap blocked, adjacent slot allowed
+ok 11 - overlap blocked, adjacent slot allowed
   ---
-  duration_ms: 0.434707
+  duration_ms: 0.367374
   type: 'test'
   ...
 # Subtest: expired hold frees slot and cannot be paid
-ok 9 - expired hold frees slot and cannot be paid
+ok 12 - expired hold frees slot and cannot be paid
   ---
-  duration_ms: 0.294845
+  duration_ms: 0.400724
   type: 'test'
   ...
 # Subtest: successful payment and repeated settlement
-ok 10 - successful payment and repeated settlement
+ok 13 - successful payment and repeated settlement
   ---
-  duration_ms: 0.215926
+  duration_ms: 0.273412
   type: 'test'
   ...
 # Subtest: cancelled payment releases slot
-ok 11 - cancelled payment releases slot
+ok 14 - cancelled payment releases slot
   ---
-  duration_ms: 0.327154
+  duration_ms: 0.290287
   type: 'test'
   ...
 # Subtest: only admin cancels, refunds at 30-minute boundary
-ok 12 - only admin cancels, refunds at 30-minute boundary
+ok 15 - only admin cancels, refunds at 30-minute boundary
   ---
-  duration_ms: 0.23227
+  duration_ms: 0.249216
   type: 'test'
   ...
 # Subtest: admin cannot end early; completed hours preserved
-ok 13 - admin cannot end early; completed hours preserved
+ok 16 - admin cannot end early; completed hours preserved
   ---
-  duration_ms: 1.345712
+  duration_ms: 0.586514
   type: 'test'
   ...
 # Subtest: invoice ownership and successful payment checks
-ok 14 - invoice ownership and successful payment checks
+ok 17 - invoice ownership and successful payment checks
   ---
-  duration_ms: 0.515228
+  duration_ms: 0.51744
   type: 'test'
   ...
 # Subtest: profile validation and field allowlist
-ok 15 - profile validation and field allowlist
+ok 18 - profile validation and field allowlist
   ---
-  duration_ms: 1.199461
+  duration_ms: 1.184476
   type: 'test'
   ...
 # Subtest: international Bangladesh phone accepted
-ok 16 - international Bangladesh phone accepted
+ok 19 - international Bangladesh phone accepted
   ---
-  duration_ms: 0.21817
+  duration_ms: 0.200372
   type: 'test'
   ...
 # Subtest: station validation and allowlist
-ok 17 - station validation and allowlist
+ok 20 - station validation and allowlist
   ---
-  duration_ms: 0.23178
+  duration_ms: 0.173211
   type: 'test'
   ...
 # Subtest: demo login accepts fixture credentials only
-ok 18 - demo login accepts fixture credentials only
+ok 21 - demo login accepts fixture credentials only
   ---
-  duration_ms: 0.163046
+  duration_ms: 0.19872
   type: 'test'
   ...
 # Subtest: registration discards password and role injection
-ok 19 - registration discards password and role injection
+ok 22 - registration discards password and role injection
   ---
-  duration_ms: 0.328856
+  duration_ms: 0.324409
   type: 'test'
   ...
 # Subtest: CSV formula injection and quotes neutralized
-ok 20 - CSV formula injection and quotes neutralized
+ok 23 - CSV formula injection and quotes neutralized
   ---
-  duration_ms: 0.300694
+  duration_ms: 0.283287
   type: 'test'
   ...
 # Subtest: demo requires explicit production opt-in; unsupported live mode fails closed
-ok 21 - demo requires explicit production opt-in; unsupported live mode fails closed
+ok 24 - demo requires explicit production opt-in; unsupported live mode fails closed
   ---
-  duration_ms: 0.128494
+  duration_ms: 0.095214
   type: 'test'
   ...
-1..21
-# tests 21
+# Subtest: current closing-time boundary uses the configured closing hour
+ok 25 - current closing-time boundary uses the configured closing hour
+  ---
+  duration_ms: 0.158499
+  type: 'test'
+  ...
+# Subtest: completed hours use actual played time and round to one decimal
+ok 26 - completed hours use actual played time and round to one decimal
+  ---
+  duration_ms: 0.774457
+  type: 'test'
+  ...
+# Subtest: customer spending excludes refunds and pending payments
+ok 27 - customer spending excludes refunds and pending payments
+  ---
+  duration_ms: 0.154403
+  type: 'test'
+  ...
+# Subtest: revenue counts payments and refunds on their respective dates
+ok 28 - revenue counts payments and refunds on their respective dates
+  ---
+  duration_ms: 0.319932
+  type: 'test'
+  ...
+1..28
+# tests 28
 # suites 0
-# pass 21
+# pass 28
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 103.141325
+# duration_ms 113.836704
+
+Static verification:
+37 JavaScript/JSX files: syntax, local imports and selected undefined-name/duplicate-binding diagnostics passed.
+Both CSS stylesheets: identical parsed selectors, declaration values, at-rules and cascade order.
+SVG XML parse: passed
+
+Booking comparison against previous implementation:
+3150 combinations matched. Original closing hour remains 23:00.
+
+Not executed: npm dependency installation, ESLint, npm audit, Vite production build, browser rendering, real OAuth/API/payment integration, physical-device testing. Registry lookup returned EAI_AGAIN. API tests use mocked fetch. No production security certification.

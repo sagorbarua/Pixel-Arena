@@ -1,34 +1,84 @@
-# Pixel Arena — frontend refactor
+# PIXEL ARENA — React frontend
 
-One responsive React/Vite website. Original pixel artwork, Mario-inspired signup, Pac-Man-inspired login, CSS themes, portal layouts, and eased scroll retained. This is a hardened **demo**, not a production authentication system.
+One responsive retro-gaming café interface. This project currently runs with fictional demo data, not real authentication, payments or a database. The ASP.NET Core API is planned; the existing API client is an integration boundary and is not called by the demo.
 
-## Windows local setup
-1. Install Node.js 22.12+ (or compatible newer LTS) and VS Code.
-2. Extract this folder, open the folder containing package.json in VS Code, and open Terminal > New Terminal.
-3. Run `npm install`, then `npm test`, then `npm audit --audit-level=high`. Review audit results; do not blindly run force fixes.
-4. Run `npm run dev` and open the localhost URL printed by Vite.
-5. Customer: player@example.com / Pixel123!; admin: admin@example.com / Admin123!. These are public fictional demo credentials. Use only fictional details in registration. Newly registered users can use the current session but cannot log in again after logout. All demo accounts, bookings and station changes reset on refresh. Theme preference persists.
-6. Run `npm run build` to verify the production bundle. To preview demo production build, copy `.env.example` to `.env.local` before building, then run `npm run preview`.
+## Run locally (Microsoft Visual Studio)
 
-## Modules
-- `src/App.jsx`: demo session/state orchestration and portal routes.
-- `src/Auth.jsx`, `src/AuthArt.jsx`, `src/Art.jsx`: authentication screens and original artwork.
-- `src/features/`: lobby, booking, payments, profile and admin page components.
-- `src/components/`: shared UI and modal.
-- `src/domain/`: pure booking rules and profile/console validation.
-- `src/services/demoAuth.js`, `demoInvoice.js`: isolated simulation and demo PDF generation.
-- `src/services/apiClient.js`: future HTTPS JSON transport, tested with mocked fetch; not yet connected to UI or any server.
-- `src/config/runtime.js`: explicit demo gate; unsupported live mode fails closed.
-- `src/hooks/useTheme.js`: theme-only persistence.
-- `src/utils/`: CSV serialization and animated scrolling.
-- `tests/`: Node built-in unit tests, including mocked transport tests.
+1. Install a compatible Node.js LTS version (Node 22.12+ is a suitable baseline).
+2. In Visual Studio, select **File > Open > Folder** and open the folder containing `package.json`.
+3. Select **View > Terminal**. Run `npm install` if dependencies need installing, or `npm ci` when you have a synchronized, committed `package-lock.json`.
+4. Run `npm test` and review `npm audit`. Run `npm run lint` if the existing local project has ESLint configured. Do not skip failed checks when preparing a release.
+5. Run `npm run build`, then `npm run dev`. Open the localhost address printed by Vite.
 
-## Security and integration boundary
-All frontend data and role checks are untrusted. Server must enforce every ownership check, booking overlap constraint, reservation expiry, price, payment, refund and invoice operation. Do not deploy demo with actual users or payments. No database, Google, JWT or payment secrets in VITE_ variables. The proposed API transport uses cookies and CSRF tokens; the server contract, token lifecycle, cross-origin cookie policy and CORS must be finalized together. No real API calls currently occur. Future API integration must replace demo state, not silently fall back to it. The client is JSON-only, and intentionally does not yet cover binary invoice download, query parameters or auth flows. Production defaults to a disabled screen; set VITE_APP_MODE=demo explicitly only for a public fictional demonstration. Netlify config includes SPA redirects and demo CSP. Adjust connect-src and auth policy for actual integration. HTTPS is required outside loopback. Existing previous-version browser storage is not read; clear old site data in DevTools if desired.
+Development mode enables the demo by default. A production build is disabled unless `VITE_APP_MODE=demo` is set explicitly. To enable the fictional demo locally, create `.env.local` beside `package.json` with that setting. Restart Vite after changing environment variables.
 
-## Deployment and verification
-Netlify: build `npm run build`, publish `dist`; set `VITE_APP_MODE=demo` only for a demo. GitHub workflow runs tests, dependency install, audit and build. Commit the generated package-lock.json after successful dependency installation and change CI to npm ci for reproducibility. Do not commit .env files or node_modules.
+| Demo role | Email | Password |
+| --- | --- | --- |
+| Customer | player@example.com | Pixel123! |
+| Administrator | admin@example.com | Admin123! |
 
-Executed: 21/21 dependency-free unit tests, and TypeScript parser checks for 25 JavaScript/JSX source modules. No npm dependencies were installed in the execution environment; full Vite build, npm audit, browser UI tests, PDF rendering/download, accessibility and deployment tests remain unverified. jsPDF minimum raised to 4.2.1 (GHSA-wfv2-pwc8-crg5); this is not a complete dependency audit. See TEST-RESULTS.txt. The visual assets and existing CSS were retained, with a demo indicator added. No real security certification is implied.
+These are public fixture credentials. Do not use real credentials or personal information. Demo accounts, reservations, and console changes reset on refresh; newly registered demo accounts cannot sign in again after logout. Only theme preferences are stored in browser storage.
 
-Browser acceptance checklist: login/logout both roles; signup and profile validation; direct admin URL as customer; light/dark; 320/390/768/1440px layouts; reduced motion; Find a Station scroll; booking overlap and expired checkout; admin station changes; CSV formula-like content; PDF; reload resets demo; production gate and Netlify headers. Before live deployment, complete all checks against the ASP.NET backend and Azure SQL.
+## Where to edit code
+
+| File | Responsibility |
+| --- | --- |
+| `src/main.jsx` | Application entry, runtime mode and error boundary. |
+| `src/App.jsx` | Shared demo state, authentication routing, booking and admin actions. |
+| `src/Auth.jsx` | Login, Google simulation, sign-up and profile-completion forms. |
+| `src/AuthArt.jsx` | Original platformer and arcade-maze illustrations. |
+| `src/Art.jsx` | Lobby world, console artwork and avatars. |
+| `src/data.js` | Fictional seed records, hourly rates, currency and Bangladesh time helpers. |
+| `src/components/PortalLayout.jsx` | Header, sidebar and responsive navigation. |
+| `src/components/UI.jsx` | Shared page heading, statistics, status tags, filters and avatar picker. |
+| `src/components/Modal.jsx` | Shared modal UI and Escape-key handling. |
+| `src/domain/booking.js` | Availability, pricing, booking holds, payments, refunds and session rules. |
+| `src/domain/validation.js` | Allowed profile/station fields and input rules. |
+| `src/domain/statistics.js` | Customer hours, spending and net revenue calculations. |
+| `src/features/lobby/Lobby.jsx` | Station cards, filtering and Find a Station. |
+| `src/features/bookings/Reservation.jsx` | Date, duration, squad, time slots and demo checkout. |
+| `src/features/bookings/Bookings.jsx` | Reservation history and countdown. |
+| `src/features/payments/Payments.jsx` | Payment history, invoice actions and CSV export. |
+| `src/features/payments/InvoicePreview.jsx` | Invoice dialog presentation. |
+| `src/features/profile/Profile.jsx` | Player information and summary statistics. |
+| `src/features/profile/ProfileEditor.jsx` | Editable player fields. |
+| `src/features/profile/ProfileCover.jsx` | Static profile artwork (local SVG and CSS). |
+| `src/features/admin/Dashboard.jsx` | Admin metrics and revenue chart. |
+| `src/features/admin/Consoles.jsx` | Console management list. |
+| `src/features/admin/StationEditor.jsx` | Add/edit console form. |
+| `src/features/admin/Customers.jsx` | Customer list and CSV export. |
+| `src/services/demoAuth.js` | Fictional authentication and registration. |
+| `src/services/demoInvoice.js` | Client-generated demo PDF. |
+| `src/services/apiClient.js` | Future HTTPS JSON request boundary, CSRF preparation, validation and error handling. |
+| `src/config/runtime.js` | Explicit demo-mode gate. |
+| `src/hooks/useTheme.js` | Theme preference only. |
+| `src/utils/csv.js` | CSV serialization and spreadsheet formula-injection protection. |
+| `src/utils/scroll.js` | Eased scrolling and cancellation. |
+| `src/styles.css` | Global colors, component styles, animations and responsive rules. |
+| `tests/` | Node unit tests, including mocked API transport. |
+
+## Debugging a feature
+
+Use **Ctrl+Shift+F** in Visual Studio to find a visible label, function name or CSS class. Start with the feature component in the table above, follow imports to the domain/service file, and change the smallest responsible function. Add or update a regression test before committing. Use browser developer tools for layout, console errors and network inspection.
+
+### Booking-hour example (not changed by this refactor)
+
+`OPENING_HOUR = 10` and `CLOSING_HOUR = 23` are in `src/domain/booking.js`. `Reservation.jsx` uses both to generate starting slots; `PortalLayout.jsx` uses both for its business-hour label. The final allowed start is `CLOSING_HOUR - duration`. The next planned bug-fix commit will change the closing hour to 22 and update the corresponding regression test after confirming the business rule. `npm test` currently protects the original 23:00 boundary.
+
+### Coding conventions
+
+- Use descriptive names, one statement per line, and consistent indentation.
+- Keep UI, domain rules and API communication separate. Extract shared logic when it is actually reused; avoid wrapper layers that add no value.
+- Explain reasons for non-obvious rules, not every line of code.
+- Keep pricing and role checks on the server when real integration is available. Frontend checks are only UX and defense in depth.
+- Commit meaningful changes and tests together. Do not commit `node_modules`, local `.env` files, `.vs`, keys, certificates or build output.
+
+## Security and integration boundaries
+
+No private values in React or `VITE_` configuration. The future backend must enforce authentication, authorization, ownership, booking overlap constraints, expiry, pricing, payment verification, refunds and invoice generation. The frontend demo does not provide production security. The proposed API client uses cookies with CSRF protection; finalize that contract with the .NET backend, including CORS and session lifecycle. The client supports JSON and encoded query parameters, not real OAuth or binary invoice downloads. The CSP in `netlify.toml` is intentionally restricted to the demo; review it with the actual backend and Google integration.
+
+## Verification and deployment
+
+Run `npm test`, lint (when configured), `npm audit` and `npm run build` before deployment. The supplied reference package has no lockfile or ESLint dependency configuration; retain your local synchronized lockfile and existing ESLint setup when integrating this refactor. The included GitHub workflow still uses `npm install`; once your lockfile is synchronized and committed, use `npm ci` for reproducible CI and add the existing lint command. Netlify publishes `dist` with SPA redirects and security headers. Use demo mode only for fictional testing.
+
+See `TEST-RESULTS.txt` for checks actually executed. Full browser and production build verification is still required. Test login/logout, both roles, registration, profile updates, PDF download, console management, payments, responsive screens, reduced motion, and booking conflicts before merging.

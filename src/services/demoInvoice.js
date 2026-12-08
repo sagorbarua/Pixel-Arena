@@ -1,27 +1,41 @@
-import { rates } from '../data.js';
-import { fmt } from '../domain/booking.js';
-export async function downloadInvoice(b, u) {
+import { hourlyRates } from '../data.js';
+import { formatHour } from '../domain/booking.js';
+export async function downloadInvoice(booking, customer) {
     const { jsPDF } = await import('jspdf');
-    const d = new jsPDF();
-    d.setFillColor(25, 35, 48);
-    d.rect(0, 0, 210, 42, 'F');
-    d.setTextColor(255);
-    d.setFontSize(24);
-    d.text('PIXEL ARENA', 18, 20);
-    d.setFontSize(10);
-    d.text('Gaming Cafe | Dhaka, Bangladesh', 18, 30);
-    d.setTextColor(30, 40, 55);
-    d.setFontSize(22);
-    d.text('INVOICE', 18, 58);
-    d.setFontSize(11);
-    const lines = [`INV-${(b.paid || b.date).slice(0, 4)}-${b.id}`, `Issued: ${b.paid}`, `Bill to: ${u.name}`, u.email, u.phone, `Station: ${b.name} - ${b.type}`, `Date: ${b.date}  ${b.time} - ${fmt(parseInt(b.time) + b.hours)}`, `Players: ${b.players} | Hours: ${b.hours}`, `Hourly rate: BDT ${rates[b.players - 1]}`, `Total paid: BDT ${b.amount}`, `Method: bKash Sandbox | TrxID: ${b.trx}`, `Payment: ${b.payment} | Booking: ${b.status}`, `Refund: ${b.refund}${b.refund === 'Refunded' ? ' (BDT ' + b.amount + ')' : ''}`];
-    let y = 72;
+    const pdf = new jsPDF();
+    pdf.setFillColor(25, 35, 48);
+    pdf.rect(0, 0, 210, 42, 'F');
+    pdf.setTextColor(255);
+    pdf.setFontSize(24);
+    pdf.text('PIXEL ARENA', 18, 20);
+    pdf.setFontSize(10);
+    pdf.text('Gaming Cafe | Dhaka, Bangladesh', 18, 30);
+    pdf.setTextColor(30, 40, 55);
+    pdf.setFontSize(22);
+    pdf.text('INVOICE', 18, 58);
+    pdf.setFontSize(11);
+    const lines = [
+        `INV-${(booking.paid || booking.date).slice(0, 4)}-${booking.id}`,
+        `Issued: ${booking.paid}`,
+        `Bill to: ${customer.name}`,
+        customer.email,
+        customer.phone,
+        `Station: ${booking.name} - ${booking.type}`,
+        `Date: ${booking.date}  ${booking.time} - ${formatHour(parseInt(booking.time) + booking.hours)}`,
+        `Players: ${booking.players} | Hours: ${booking.hours}`,
+        `Hourly rate: BDT ${hourlyRates[booking.players - 1]}`,
+        `Total paid: BDT ${booking.amount}`,
+        `Method: bKash Sandbox | TrxID: ${booking.trx}`,
+        `Payment: ${booking.payment} | Booking: ${booking.status}`,
+        `Refund: ${booking.refund}${booking.refund === 'Refunded' ? ' (BDT ' + booking.amount + ')' : ''}`,
+    ];
+    let verticalPosition = 72;
     for (const line of lines) {
-        const text = d.splitTextToSize(String(line || ''), 174);
-        d.text(text, 18, y);
-        y += text.length * 6 + 2;
+        const text = pdf.splitTextToSize(String(line || ''), 174);
+        pdf.text(text, 18, verticalPosition);
+        verticalPosition += text.length * 6 + 2;
     }
-    d.setFontSize(10);
-    d.text('Sandbox demo - not a real transaction.', 18, 275);
-    d.save(`INV-${b.id}.pdf`);
+    pdf.setFontSize(10);
+    pdf.text('Sandbox demo - not a real transaction.', 18, 275);
+    pdf.save(`INV-${booking.id}.pdf`);
 }

@@ -1,5 +1,93 @@
 import React, { useState } from 'react';
-import { money } from '../../data.js';
-import { Head, Filter, tag } from '../../components/UI.jsx';
+import { formatMoney } from '../../data.js';
+import { PageHeading, Filter, renderStatusTag } from '../../components/UI.jsx';
 import { csv } from '../../utils/csv.js';
-export default function Payments({ bookings, admin = false, customer, view, pdf }) { const [filter, set] = useState('All'); const list = bookings.filter(b => filter === 'All' || b.payment === filter); const actions = b => b.payment === 'Success' ? <div className="actions invoice-actions"><button className="outline" onClick={() => view(b)}>View</button><button className="outline" onClick={() => pdf(b)}>↓ PDF</button></div> : <small>No invoice</small>; return <><Head title="Payment history" sub="Transactions, refunds and downloadable invoices."><Filter value={filter} set={set} options={['Success', 'Cancelled', 'Pending', 'Failed']}/></Head><div className="panel desktop-table"><table><thead><tr>{admin && <th>Customer</th>}<th>Transaction</th><th>Amount</th><th>Payment</th><th>Booking</th><th>Refund</th><th>Invoice</th></tr></thead><tbody>{list.map(b => <tr key={b.id}>{admin && <td>{customer(b).name}</td>}<td><b>{b.name}</b><small>{b.trx || 'No transaction'} · {b.date}</small></td><td>{money(b.amount)}</td><td>{tag(b.payment)}</td><td>{tag(b.status)}</td><td>{tag(b.refund)}</td><td>{actions(b)}</td></tr>)}</tbody></table></div><div className="mobile-records">{list.map(b => <article className="panel" key={b.id}><div className="row"><div><h3>{b.name}</h3><small>{admin ? customer(b).name + ' · ' : ''}{b.date}</small></div><b>{money(b.amount)}</b></div><div className="details">{[['Payment', b.payment], ['Booking', b.status], ['Refund', b.refund]].map(([k, v]) => <div key={k}><small>{k}</small>{tag(v)}</div>)}<div><small>Transaction</small>{b.trx || '—'}</div></div>{actions(b)}</article>)}</div>{!list.length && <p className="muted">No matching transactions.</p>}{admin && <button className="outline" onClick={() => csv('payments', [['Customer', 'Station', 'Amount BDT', 'Payment', 'Booking', 'Refund', 'TrxID'], ...list.map(b => [customer(b).name, b.name, b.amount, b.payment, b.status, b.refund, b.trx])])}>↓ Export CSV</button>}</>; }
+export default function Payments({ bookings, admin = false, customer, view, pdf }) {
+    const [filter, setFilter] = useState('All');
+    const filteredPayments = bookings.filter(booking => filter === 'All' || booking.payment === filter);
+    const actions = booking => booking.payment === 'Success' ? <div className="actions invoice-actions">
+        <button className="outline" onClick={() => view(booking)}>View</button>
+        <button className="outline" onClick={() => pdf(booking)}>↓ PDF</button>
+    </div> : <small>No invoice</small>;
+    return <>
+        <PageHeading title="Payment history" sub="Transactions, refunds and downloadable invoices.">
+            <Filter value={filter} set={setFilter} options={['Success', 'Cancelled', 'Pending', 'Failed']} />
+        </PageHeading>
+        <div className="panel desktop-table">
+            <table>
+                <thead>
+                    <tr>
+                        {admin && <th>Customer</th>}
+                        <th>Transaction</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Booking</th>
+                        <th>Refund</th>
+                        <th>Invoice</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {filteredPayments.map(booking => <tr key={booking.id}>
+                        {admin && <td>
+                            {customer(booking).name}
+                        </td>}
+                        <td>
+                            <b>
+                                {booking.name}
+                            </b>
+                            <small>{booking.trx || 'No transaction'} · {booking.date}</small>
+                        </td>
+                        <td>
+                            {formatMoney(booking.amount)}
+                        </td>
+                        <td>
+                            {renderStatusTag(booking.payment)}
+                        </td>
+                        <td>
+                            {renderStatusTag(booking.status)}
+                        </td>
+                        <td>
+                            {renderStatusTag(booking.refund)}
+                        </td>
+                        <td>
+                            {actions(booking)}
+                        </td>
+                    </tr>)}
+                </tbody>
+            </table>
+        </div>
+        <div className="mobile-records">
+            {filteredPayments.map(booking => <article className="panel" key={booking.id}>
+                <div className="row">
+                    <div>
+                        <h3>
+                            {booking.name}
+                        </h3>
+                        <small>
+                            {admin ? customer(booking).name + ' · ' : ''}
+                            {booking.date}
+                        </small>
+                    </div>
+                    <b>
+                        {formatMoney(booking.amount)}
+                    </b>
+                </div>
+                <div className="details">
+                    {[['Payment', booking.payment], ['Booking', booking.status], ['Refund', booking.refund]].map(([label, value]) => <div key={label}>
+                        <small>
+                            {label}
+                        </small>
+                        {renderStatusTag(value)}
+                    </div>)}
+                    <div>
+                        <small>Transaction</small>
+                        {booking.trx || '—'}
+                    </div>
+                </div>
+                {actions(booking)}
+            </article>)}
+        </div>
+        {!filteredPayments.length && <p className="muted">No matching transactions.</p>}
+        {admin && <button className="outline" onClick={() => csv('payments', [['Customer', 'Station', 'Amount BDT', 'Payment', 'Booking', 'Refund', 'TrxID'], ...filteredPayments.map(booking => [customer(booking).name, booking.name, booking.amount, booking.payment, booking.status, booking.refund, booking.trx])])}>↓ Export CSV</button>}
+    </>;
+}
