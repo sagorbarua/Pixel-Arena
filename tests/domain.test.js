@@ -105,6 +105,6 @@ test('demo requires explicit production opt-in; unsupported live mode fails clos
 
 test('current closing-time boundary uses the configured closing hour', () => {
     const slot = { station: station.id, date, hours: 3 };
-    assert.equal(isSlotBlocked({ ...slot, hour: 20 }, [], now), false);
-    assert.equal(isSlotBlocked({ ...slot, hour: 21 }, [], now), true);
+    assert.equal(isSlotBlocked({ ...slot, hour: 19 }, [], now), false);
+    assert.equal(isSlotBlocked({ ...slot, hour: 20 }, [], now), true);
 });

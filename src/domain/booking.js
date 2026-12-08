@@ -1,8 +1,9 @@
+import { validateGuest } from './validation.js';
 import { hourlyRates, getBookingStartTime, formatBangladeshDate } from '../data.js';
 
-// Keep the existing business hours until the separate booking-hours fix.
+// Shared operating hours for customer and counter bookings.
 export const OPENING_HOUR = 10;
-export const CLOSING_HOUR = 23;
+export const CLOSING_HOUR = 22;
 const HOUR_MS = 60 * 60 * 1000;
 const HOLD_MS = 10 * 60 * 1000;
 const REFUND_WINDOW_MS = 30 * 60 * 1000;
@@ -45,6 +46,8 @@ export function createHold({ station, date, time, hours, players, userId }, book
     return {
         id: Math.max(now, ...bookings.map(booking => booking.id + 1)),
         userId,
+        bookingSource: 'Online',
+        paymentMethod: 'bKash',
         station: station.id,
         name: station.name,
         type: station.type,
@@ -65,7 +68,7 @@ export function advanceBooking(booking, now = Date.now()) {
     if (booking.status === 'Confirmed' && now >= getBookingStartTime(booking) + booking.hours * HOUR_MS) {
         return { ...booking, status: 'Completed', played: booking.hours };
     }
-    if (booking.status === 'Pending' && now >= booking.expires) {
+    if (booking.status === 'Pending' && (now >= booking.expires || now >= getBookingStartTime(booking))) {
         return { ...booking, status: 'Expired', payment: 'Failed' };
     }
     return booking;
@@ -75,14 +78,15 @@ export function settleHold(booking, succeeded, now = Date.now()) {
     if (booking.status !== 'Pending') {
         return booking;
     }
-    if (now >= booking.expires) {
-        return advanceBooking(booking, now);
+    if (now >= booking.expires || now >= getBookingStartTime(booking)) {
+        return { ...booking, status: 'Expired', payment: 'Failed' };
     }
     return {
         ...booking,
         status: succeeded ? 'Confirmed' : 'Cancelled',
         payment: succeeded ? 'Success' : 'Cancelled',
         trx: succeeded ? 'DEMO' + booking.id : '',
+        paidAt: succeeded ? now : null,
         paid: succeeded ? formatBangladeshDate(now) : null,
     };
 }
@@ -110,5 +114,65 @@ export function endBooking(booking, isAdmin, now = Date.now()) {
 
 export function canAccessInvoice(user, booking) {
     return !!user && booking?.payment === 'Success' &&
-        (user.role === 'admin' || booking.userId === user.id);
+        (user.role === 'admin' || (booking.userId != null && booking.userId === user.id));
+}
+
+// Walk-in guests do not need a registered customer account.
+export function createWalkInBooking(input, bookings, admin, now = Date.now()) {
+    if (admin?.role !== 'admin' || !['Cash', 'bKash'].includes(input.paymentMethod)) {
+        return null;
+    }
+    const guest = validateGuest(input);
+    if (!guest || (input.paymentMethod === 'Cash' && input.cashReceived !== true)) {
+        return null;
+    }
+    const hold = createHold({ ...input, userId: null }, bookings, now);
+    if (!hold) return null;
+
+    const booking = {
+        ...hold,
+        bookingSource: 'Walk-in',
+        paymentMethod: input.paymentMethod,
+        guestName: guest.name,
+        guestPhone: guest.phone,
+        createdByUserId: admin.id,
+    };
+    if (input.paymentMethod === 'bKash') return booking;
+
+    return {
+        ...settleHold(booking, true, now),
+        trx: `CASH-DEMO-${booking.id}`,
+        receivedByUserId: admin.id,
+    };
+}
+
+export function getBookingEndTime(booking) {
+    return getBookingStartTime(booking) + booking.hours * HOUR_MS;
+}
+
+export function formatCountdown(milliseconds) {
+    const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+    return [Math.floor(seconds / 3600), Math.floor(seconds % 3600 / 60), seconds % 60]
+        .map(part => String(part).padStart(2, '0'))
+        .join(':');
+}
+
+export function getLiveStation(station, bookings, now) {
+    const reservations = bookings.filter(booking => booking.station === station.id);
+    const confirmed = reservations
+        .filter(booking => booking.status === 'Confirmed' && booking.payment === 'Success' && getBookingEndTime(booking) > now)
+        .sort((first, second) => getBookingStartTime(first) - getBookingStartTime(second));
+    const active = confirmed.find(booking => getBookingStartTime(booking) <= now);
+    const next = confirmed[0];
+    const pending = reservations.find(booking => booking.status === 'Pending' && booking.expires > now && getBookingStartTime(booking) > now);
+
+    // An existing paid session remains visible even if the station is marked unavailable.
+    if (active) {
+        const remaining = getBookingEndTime(active) - now;
+        return { status: 'In use', booking: active, remaining, percent: remaining / (active.hours * HOUR_MS) * 100 };
+    }
+    if (station.status !== 'Available') return { status: station.status };
+    if (next) return { status: 'Reserved', booking: next, remaining: getBookingStartTime(next) - now };
+    if (pending) return { status: 'Pending', booking: pending, remaining: pending.expires - now };
+    return { status: 'Available' };
 }

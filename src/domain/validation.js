@@ -28,3 +28,10 @@ export function validateStation(fields) {
     }
     return { name, type, status: fields.status, reason: fields.status === 'Under Maintenance' ? reason : '' };
 }
+
+export function validateGuest(fields) {
+    const name = cleanText(fields.guestName, 60);
+    const phone = typeof fields.guestPhone === 'string' ? fields.guestPhone.trim() : '';
+    if (!name || (phone && !/^(?:01[3-9]\d{8}|\+8801[3-9]\d{8})$/.test(phone))) return null;
+    return { name, phone };
+}

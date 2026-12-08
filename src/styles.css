@@ -332,19 +332,7 @@ main {
 }
 
 /* Customer lobby and pixel artwork */
-.hero {
-    height: 260px;
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-    background: #263740;
-    border: 1px solid #53655c;
-    display: flex;
-    align-items: center;
-    padding: 28px;
-}
-
-.hero:after,.auth-art:after {
+.auth-art:after {
     content: '';
     position: absolute;
     inset: 0;
@@ -360,33 +348,8 @@ main {
     height: 100%;
 }
 
-.hero-copy {
-    position: relative;
-    z-index: 2;
-    max-width: 55%;
-}
-
-.hero h1 {
-    font: 900 clamp(26px,4vw,43px)/1.1 monospace;
-    color: #f8f5ed;
-    margin: 12px 0;
-}
-
-.hero .eye,.scenefoot {
+.scenefoot {
     color: #c4fa72;
-}
-
-.hero p {
-    color: #d0ded8;
-    line-height: 1.6;
-    max-width: 290px;
-}
-
-.hero .primary {
-    background: #c4fa72;
-    color: #17200e;
-    border-color: #c4fa72;
-    margin-top: 17px;
 }
 
 .cards {
@@ -708,30 +671,7 @@ td small {
     accent-color: var(--accent);
 }
 
-/* Session timer and admin chart */
-.timer {
-    font-family: monospace;
-    color: var(--accent);
-    margin: 10px 0;
-}
-
-.hp {
-    display: flex;
-    gap: 4px;
-    background: var(--line);
-    padding: 3px;
-    height: 16px;
-}
-
-.hp i {
-    flex: 1;
-    background: var(--bg);
-}
-
-.hp .filled {
-    background: var(--accent);
-}
-
+/* Admin chart */
 .chart {
     height: 270px;
     width: 100%;
@@ -973,10 +913,6 @@ td small {
         font-size: 22px;
     }
 
-    .hero {
-        height: 230px;
-    }
-
     .top {
         padding: 13px 18px;
     }
@@ -1054,32 +990,6 @@ td small {
         background: var(--bg);
         color: var(--accent);
         font-weight: bold;
-    }
-
-    .hero {
-        height: 280px;
-        padding: 18px;
-        align-items: flex-start;
-    }
-
-    .hero-copy {
-        max-width: 100%;
-    }
-
-    .hero h1 {
-        font-size: 31px;
-    }
-
-    .hero .world {
-        width: 82%;
-        height: 65%;
-        opacity: .8;
-        right: -8%;
-    }
-
-    .hero p {
-        max-width: 230px;
-        font-size: 12px;
     }
 
     .stats {
@@ -1541,10 +1451,6 @@ main {
         max-width: 440px;
     }
 
-    .hero-copy {
-        max-width: 100%;
-    }
-
     .auth-form .fields {
         grid-template-columns: repeat(2,minmax(0,1fr));
     }
@@ -1578,4 +1484,81 @@ main {
     border: 1px solid var(--line);
     padding: 6px 8px;
     border-radius: 4px;
+}
+
+/* Admin live station monitoring and counter payments */
+.live-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-bottom: 18px;
+    color: var(--muted);
+}
+
+.live-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: 16px;
+}
+
+.live-station {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.live-clock {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 16px;
+    text-align: center;
+}
+
+.live-clock strong {
+    display: block;
+    margin: 6px 0;
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+}
+
+.live-clock progress {
+    width: 100%;
+    height: 8px;
+    accent-color: var(--accent);
+}
+
+.live-clock .ending-soon {
+    color: var(--red);
+    accent-color: var(--red);
+}
+
+.live-empty {
+    min-height: 170px;
+    display: grid;
+    align-content: center;
+    text-align: center;
+}
+
+.cash-confirm {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.cash-confirm input {
+    width: auto;
+    accent-color: var(--accent);
+}
+
+@media (max-width: 650px) {
+    .admin .bottom {
+        overflow-x: auto;
+        justify-content: flex-start;
+    }
+
+    .admin .bottom a {
+        flex: 0 0 80px;
+        text-align: center;
+    }
 }

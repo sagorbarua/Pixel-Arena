@@ -20,6 +20,7 @@ export default function Payments({ bookings, admin = false, customer, view, pdf 
                         {admin && <th>Customer</th>}
                         <th>Transaction</th>
                         <th>Amount</th>
+                        <th>Method</th>
                         <th>Payment</th>
                         <th>Booking</th>
                         <th>Refund</th>
@@ -40,6 +41,7 @@ export default function Payments({ bookings, admin = false, customer, view, pdf 
                         <td>
                             {formatMoney(booking.amount)}
                         </td>
+                        <td>{booking.paymentMethod || 'bKash'}</td>
                         <td>
                             {renderStatusTag(booking.payment)}
                         </td>
@@ -80,6 +82,7 @@ export default function Payments({ bookings, admin = false, customer, view, pdf 
                         {renderStatusTag(value)}
                     </div>)}
                     <div>
+                        <small>Method: {booking.paymentMethod || 'bKash'}</small>
                         <small>Transaction</small>
                         {booking.trx || '—'}
                     </div>
@@ -88,6 +91,6 @@ export default function Payments({ bookings, admin = false, customer, view, pdf 
             </article>)}
         </div>
         {!filteredPayments.length && <p className="muted">No matching transactions.</p>}
-        {admin && <button className="outline" onClick={() => csv('payments', [['Customer', 'Station', 'Amount BDT', 'Payment', 'Booking', 'Refund', 'TrxID'], ...filteredPayments.map(booking => [customer(booking).name, booking.name, booking.amount, booking.payment, booking.status, booking.refund, booking.trx])])}>↓ Export CSV</button>}
+        {admin && <button className="outline" onClick={() => csv('payments', [['Customer', 'Station', 'Amount BDT', 'Source', 'Method', 'Payment', 'Booking', 'Refund', 'TrxID'], ...filteredPayments.map(booking => [customer(booking).name, booking.name, booking.amount, booking.bookingSource || 'Online', booking.paymentMethod || 'bKash', booking.payment, booking.status, booking.refund, booking.trx])])}>↓ Export CSV</button>}
     </>;
 }

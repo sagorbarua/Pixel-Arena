@@ -1,9 +1,11 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { OPENING_HOUR, CLOSING_HOUR } from '../domain/booking.js';
+import { OPENING_HOUR, CLOSING_HOUR, formatHour } from '../domain/booking.js';
 
 const adminLinks = [
     ['/admin', '▦', 'Overview'],
+    ['/admin/live-stations', '◉', 'Live Stations'],
+    ['/admin/walk-in', '+', 'Walk-in Booking'],
     ['/admin/consoles', '▣', 'Consoles'],
     ['/admin/bookings', '◷', 'Bookings'],
     ['/admin/customers', '♙', 'Customers'],
@@ -38,7 +40,7 @@ export default function PortalLayout({ isAdmin, theme, toggleTheme, logout, chil
                 <aside>
                     <div className="eye">{isAdmin ? 'WORKSPACE' : 'PLAYER MENU'}</div>
                     <NavigationLinks links={links} />
-                    <div className="sidefoot">● Arena online<br />{OPENING_HOUR} AM — {CLOSING_HOUR - 12} PM</div>
+                    <div className="sidefoot">● Arena online<br />{formatHour(OPENING_HOUR)} — {formatHour(CLOSING_HOUR)}</div>
                 </aside>
                 <main>{children}</main>
             </div>

@@ -25,7 +25,7 @@ export async function downloadInvoice(booking, customer) {
         `Players: ${booking.players} | Hours: ${booking.hours}`,
         `Hourly rate: BDT ${hourlyRates[booking.players - 1]}`,
         `Total paid: BDT ${booking.amount}`,
-        `Method: bKash Sandbox | TrxID: ${booking.trx}`,
+        `Method: ${booking.paymentMethod || 'bKash'} (demo) | TrxID: ${booking.trx}`,
         `Payment: ${booking.payment} | Booking: ${booking.status}`,
         `Refund: ${booking.refund}${booking.refund === 'Refunded' ? ' (BDT ' + booking.amount + ')' : ''}`,
     ];

@@ -3,11 +3,11 @@ import { Avatar } from '../Art.jsx';
 
 export function renderStatusTag(status) {
     let color = '';
-    if (['Available', 'Success', 'Confirmed', 'Completed', 'Refunded'].includes(status)) {
+    if (['Available', 'Success', 'Confirmed', 'Completed', 'Refunded', 'In use'].includes(status)) {
         color = 'green';
     } else if (['Cancelled', 'Unavailable', 'Failed', 'Expired'].includes(status)) {
         color = 'red';
-    } else if (['Pending', 'Under Maintenance'].includes(status)) {
+    } else if (['Pending', 'Under Maintenance', 'Reserved'].includes(status)) {
         color = 'amber';
     }
     return <span className={`tag ${color}`}>{status}</span>;

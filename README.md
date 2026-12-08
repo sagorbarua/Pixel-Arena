@@ -37,7 +37,10 @@ These are public fixture credentials. Do not use real credentials or personal in
 | `src/domain/statistics.js` | Customer hours, spending and net revenue calculations. |
 | `src/features/lobby/Lobby.jsx` | Station cards, filtering and Find a Station. |
 | `src/features/bookings/Reservation.jsx` | Date, duration, squad, time slots and demo checkout. |
-| `src/features/bookings/Bookings.jsx` | Reservation history and countdown. |
+| `src/features/admin/LiveStations.jsx` | Admin-only station monitoring and remaining session time. |
+| `src/features/admin/WalkInBooking.jsx` | Guest reservation, cash confirmation and bKash demo checkout. |
+| `src/features/bookings/TimeSlotPicker.jsx` | Shared time-slot selection for both booking flows. |
+| `src/features/bookings/Bookings.jsx` | Reservation history and admin cancellation/end actions. |
 | `src/features/payments/Payments.jsx` | Payment history, invoice actions and CSV export. |
 | `src/features/payments/InvoicePreview.jsx` | Invoice dialog presentation. |
 | `src/features/profile/Profile.jsx` | Player information and summary statistics. |
@@ -63,7 +66,7 @@ Use **Ctrl+Shift+F** in Visual Studio to find a visible label, function name or 
 
 ### Booking-hour example (not changed by this refactor)
 
-`OPENING_HOUR = 10` and `CLOSING_HOUR = 23` are in `src/domain/booking.js`. `Reservation.jsx` uses both to generate starting slots; `PortalLayout.jsx` uses both for its business-hour label. The final allowed start is `CLOSING_HOUR - duration`. The next planned bug-fix commit will change the closing hour to 22 and update the corresponding regression test after confirming the business rule. `npm test` currently protects the original 23:00 boundary.
+`OPENING_HOUR = 10` and `CLOSING_HOUR = 22` are in `src/domain/booking.js`. `TimeSlotPicker.jsx` and `PortalLayout.jsx` use the same constants. The final allowed start is `CLOSING_HOUR - duration`. A three-hour session can start at 19:00, but not 20:00.
 
 ### Coding conventions
 
@@ -82,3 +85,11 @@ No private values in React or `VITE_` configuration. The future backend must enf
 Run `npm test`, lint (when configured), `npm audit` and `npm run build` before deployment. The supplied reference package has no lockfile or ESLint dependency configuration; retain your local synchronized lockfile and existing ESLint setup when integrating this refactor. The included GitHub workflow still uses `npm install`; once your lockfile is synchronized and committed, use `npm ci` for reproducible CI and add the existing lint command. Netlify publishes `dist` with SPA redirects and security headers. Use demo mode only for fictional testing.
 
 See `TEST-RESULTS.txt` for checks actually executed. Full browser and production build verification is still required. Test login/logout, both roles, registration, profile updates, PDF download, console management, payments, responsive screens, reduced motion, and booking conflicts before merging.
+
+## Admin counter booking and live monitoring
+
+Sign in as the existing admin, open Walk-in Booking, select a guest, console, date, duration, players and available hourly start. For cash, confirm receipt and submit. For bKash, use the simulated checkout. Both flows share the same in-memory booking list and pricing/overlap rules. Successful payments appear in existing revenue totals, payment history and PDF invoices. No staff account or new revenue chart is needed.
+
+Live Stations shows the next paid reservation, active countdown, pending hold, available or unavailable station. It uses the existing application-wide one-second clock. Countdown is removed from customer booking history.
+
+**Limitations:** hourly starting slots only (not immediate minute-level counter starts); all bookings, payments and guest data are temporary demo state and reset on refresh. Browser tabs do not share state. Payment and refund confirmations are simulated, not actual money movement. The recorded actor and timestamp are demo metadata, not a durable audit log. Real deployment requires server authorization, atomic database reservations, provider verification, durable audit history and server time.

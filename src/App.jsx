@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import Auth from './Auth.jsx';
-import { getBookingStartTime, seedUser, seedAdmin, seedStations, seedBookings } from './data.js';
+import { formatMoney, getBookingStartTime, seedUser, seedAdmin, seedStations, seedBookings } from './data.js';
 import Modal from './components/Modal.jsx';
 import PortalLayout from './components/PortalLayout.jsx';
 import { useTheme } from './hooks/useTheme.js';
-import { advanceBooking, cancelBooking, endBooking, canAccessInvoice } from './domain/booking.js';
+import { advanceBooking, cancelBooking, endBooking, canAccessInvoice, createHold, createWalkInBooking, settleHold } from './domain/booking.js';
 import { validateStation, validateProfile, stationStatuses } from './domain/validation.js';
 import { downloadInvoice } from './services/demoInvoice.js';
 import Lobby from './features/lobby/Lobby.jsx';
@@ -19,6 +19,8 @@ import Consoles from './features/admin/Consoles.jsx';
 import StationEditor from './features/admin/StationEditor.jsx';
 import Customers from './features/admin/Customers.jsx';
 import Dashboard from './features/admin/Dashboard.jsx';
+import WalkInBooking from './features/admin/WalkInBooking.jsx';
+import LiveStations from './features/admin/LiveStations.jsx';
 
 // The application owns temporary demo state. Real permissions must come from the API.
 export default function App() {
@@ -87,9 +89,54 @@ export default function App() {
     }
 
     function getCustomer(booking) {
+        if (booking.bookingSource === 'Walk-in') {
+            return { name: booking.guestName, phone: booking.guestPhone, email: '' };
+        }
         return users.find(account => account.id === booking.userId) || {
             name: 'Demo customer', email: '', phone: '',
         };
+    }
+
+    function checkout(input) {
+        const currentStation = stations.find(station => station.id === input.station?.id);
+        const fields = { ...input, station: currentStation };
+        const booking = isAdmin
+            ? createWalkInBooking(fields, bookings, user)
+            : createHold({ ...fields, userId: user.id }, bookings);
+        if (!booking) {
+            setToast('Booking rejected. Check customer details and slot availability.');
+            return;
+        }
+        setBookings(previous => [booking, ...previous]);
+        const destination = isAdmin ? '/admin/bookings' : '/bookings';
+        if (booking.paymentMethod === 'Cash') {
+            navigate(destination);
+            setToast('Demo cash booking recorded. Invoice available in Payments.');
+            return;
+        }
+
+        function finishPayment(succeeded) {
+            const settled = settleHold(booking, succeeded);
+            setBookings(previous => previous.map(item =>
+                item.id === booking.id ? settleHold(item, succeeded) : item
+            ));
+            closeModal();
+            navigate(destination);
+            setToast(settled.status === 'Expired' ? 'Booking expired.' : succeeded ? 'Demo booking confirmed.' : 'Payment cancelled.');
+        }
+
+        setModal({
+            title: 'bKash · Sandbox',
+            onClose: () => finishPayment(false),
+            body: (
+                <>
+                    <p className="panel">{booking.name} · {booking.date} · {booking.time}<br /><b>{formatMoney(booking.amount)}</b></p>
+                    <button className="primary full bkash" onClick={() => finishPayment(true)}>Simulate successful payment</button>
+                    <button className="outline full" onClick={() => finishPayment(false)}>Cancel payment</button>
+                    <p className="muted spaced">Demo only. No real money. Slot held for up to 10 minutes.</p>
+                </>
+            ),
+        });
     }
 
     async function saveInvoice(booking) {
@@ -219,7 +266,7 @@ export default function App() {
 
     const overlay = (
         <>
-            {modal && <Modal title={modal.title} close={closeModal}>{modal.body}</Modal>}
+            {modal && <Modal title={modal.title} close={modal.onClose || closeModal}>{modal.body}</Modal>}
             {toast && <div className="toast" role="status">{toast}</div>}
         </>
     );
@@ -230,6 +277,8 @@ export default function App() {
                 {isAdmin ? (
                     <>
                         <Route path="/admin" element={<Dashboard bookings={bookings} stations={stations} users={users} customer={getCustomer} />} />
+                        <Route path="/admin/live-stations" element={<LiveStations stations={stations} bookings={bookings} now={now} customer={getCustomer} />} />
+                        <Route path="/admin/walk-in" element={<WalkInBooking stations={stations} bookings={bookings} now={now} onCheckout={checkout} />} />
                         <Route path="/admin/consoles" element={<Consoles stations={stations} add={() => editStation()} menu={stationMenu} />} />
                         <Route path="/admin/bookings" element={<Bookings bookings={bookings} admin customer={getCustomer} now={now} cancel={confirmCancellation} end={finishSession} />} />
                         <Route path="/admin/customers" element={<Customers users={users} bookings={bookings} />} />
@@ -238,7 +287,7 @@ export default function App() {
                 ) : (
                     <>
                         <Route path="/lobby" element={<Lobby stations={stations} />} />
-                        <Route path="/book/:id" element={<Reservation stations={stations} bookings={bookings} user={user} setBookings={setBookings} setModal={setModal} close={closeModal} notify={setToast} />} />
+                        <Route path="/book/:id" element={<Reservation stations={stations} bookings={bookings} now={now} onCheckout={checkout} />} />
                         <Route path="/bookings" element={<Bookings bookings={ownBookings} now={now} />} />
                         <Route path="/payments" element={<Payments bookings={ownBookings} view={showInvoice} pdf={saveInvoice} />} />
                         <Route path="/profile" element={<Profile user={user} bookings={ownBookings} edit={editProfile} />} />

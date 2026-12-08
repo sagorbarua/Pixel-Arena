@@ -16,7 +16,7 @@ export default function InvoicePreview({ booking, customer, onDownload }) {
                 <p>{booking.players} players · {formatMoney(hourlyRates[booking.players - 1])}/h</p>
                 <hr />
                 <div className="row"><b>Total paid</b><h2>{formatMoney(booking.amount)}</h2></div>
-                <p>bKash · {booking.trx}</p>
+                <p>{booking.paymentMethod || 'bKash'} · {booking.trx}</p>
                 <p>Payment: {booking.payment} · Refund: {booking.refund}</p>
                 <small>Sandbox demo — not a real transaction.</small>
             </div>

@@ -18,9 +18,6 @@ export default function Bookings({ bookings, admin = false, customer, now, cance
         <div className={admin ? 'record-grid' : ''}>
             {filteredBookings.map(booking => {
                 const sessionActive = booking.status === 'Confirmed' && now >= getBookingStartTime(booking);
-                const remainingMs = Math.max(0, getBookingStartTime(booking) + booking.hours * 3600000 - now);
-                const remainingSeconds = Math.floor(remainingMs / 1000);
-                const clock = [Math.floor(remainingSeconds / 3600), Math.floor(remainingSeconds % 3600 / 60), remainingSeconds % 60].map(part => String(part).padStart(2, '0')).join(':');
                 return <article key={booking.id} className="panel">
                     <div className="row">
                         <div>
@@ -29,7 +26,7 @@ export default function Bookings({ bookings, admin = false, customer, now, cance
                             </h3>
                             <p className="muted">{admin ? customer(booking).name + ' · ' : ''}BK-{booking.id}</p>
                         </div>
-                        {renderStatusTag(booking.status)}
+                        {renderStatusTag(sessionActive ? 'In use' : booking.status)}
                     </div>
                     <div className="details">
                         {[['Date', booking.date], ['Time', booking.time + ' – ' + formatHour(parseInt(booking.time) + booking.hours)], ['Players', booking.players], ['Duration', booking.hours + 'h']].map(([label, value]) => <div key={label}>
@@ -41,15 +38,6 @@ export default function Bookings({ bookings, admin = false, customer, now, cance
                             </b>
                         </div>)}
                     </div>
-                    {sessionActive && <>
-                        <div className="eye">SESSION TIME REMAINING</div>
-                        <h1 className="timer">
-                            {clock}
-                        </h1>
-                        <div className="hp">
-                            {Array.from({ length: 10 }, (_, index) => <i key={index} className={index < Math.ceil(10 * remainingMs / (booking.hours * 3600000)) ? 'filled' : ''} />)}
-                        </div>
-                    </>}
                     <div className="row total">
                         <b>
                             {formatMoney(booking.amount)}

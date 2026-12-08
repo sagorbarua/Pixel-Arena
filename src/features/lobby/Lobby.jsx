@@ -1,21 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { World, ConsoleArt } from '../../Art.jsx';
+import { ConsoleArt } from '../../Art.jsx';
 import { Stat, renderStatusTag } from '../../components/UI.jsx';
+import banner from './arena-banner.webp';
+import mobileBanner from './arena-banner-mobile.webp';
+import './lobby-banner.css';
 import { scrollToStations, cancelScroll } from '../../utils/scroll.js';
 export default function Lobby({ stations }) {
     const navigate = useNavigate();
     const [availableOnly, setAvailableOnly] = useState(false);
     useEffect(() => () => cancelScroll(), []);
     return <>
-        <section className="hero">
-            <World />
-            <div className="hero-copy">
+        <section className="lobby-banner" aria-label="Your next level awaits">
+            <picture>
+                <source media="(max-width: 650px)" srcSet={mobileBanner} />
+                <img src={banner} alt="Three arcade fighters outside a neon green gaming arena" />
+            </picture>
+            <div className="lobby-banner-copy">
                 <div className="eye">● INSERT GOOD TIMES</div>
-                <h1>YOUR NEXT<br />LEVEL AWAITS.</h1>
+                <h1>YOUR NEXT LEVEL AWAITS.</h1>
                 <p>Pick your station. Bring your squad. Make every hour a high score.</p>
-                <button className="primary" onClick={() => scrollToStations()}>▶ FIND A STATION</button>
             </div>
+            <button className="lobby-banner-button" onClick={() => scrollToStations()}>
+                <span>▶ FIND A STATION</span>
+            </button>
         </section>
         <div className="stats">
             <Stat
