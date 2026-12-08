@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import Auth from './Auth.jsx';
-import { formatMoney, getBookingStartTime, seedUser, seedAdmin, seedStations, seedBookings } from './data.js';
+import { formatMoney, seedUser, seedAdmin, seedStations, seedBookings } from './data.js';
 import Modal from './components/Modal.jsx';
 import PortalLayout from './components/PortalLayout.jsx';
 import { useTheme } from './hooks/useTheme.js';
-import { advanceBooking, cancelBooking, endBooking, canAccessInvoice, createHold, createWalkInBooking, settleHold } from './domain/booking.js';
+import { advanceBooking, cancelBooking, getCancellationQuote, endBooking, canAccessInvoice, createHold, createWalkInBooking, settleHold } from './domain/booking.js';
 import { validateStation, validateProfile, stationStatuses } from './domain/validation.js';
 import { downloadInvoice } from './services/demoInvoice.js';
 import Lobby from './features/lobby/Lobby.jsx';
@@ -157,24 +157,61 @@ export default function App() {
     }
 
     function confirmCancellation(booking) {
-        if (!isAdmin || booking.status !== 'Confirmed' || Date.now() >= getBookingStartTime(booking)) return;
+        if (!isAdmin || !getCancellationQuote(booking)) return;
 
-        function cancel() {
-            setBookings(previous => previous.map(item => item.id === booking.id ? cancelBooking(item, isAdmin) : item));
-            closeModal();
-            setToast('Booking cancelled.');
+        function showQuote(reason = 'customer') {
+            const quote = getCancellationQuote(booking, Date.now(), reason);
+            if (!quote) {
+                closeModal();
+                setToast('Booking can no longer be cancelled.');
+                return;
+            }
+
+            function confirm() {
+                const cancellationTime = Date.now();
+                const currentQuote = getCancellationQuote(booking, cancellationTime, reason);
+                if (!currentQuote || currentQuote.refundAmount !== quote.refundAmount) {
+                    showQuote(reason);
+                    return;
+                }
+                setBookings(previous => previous.map(item => item.id === booking.id
+                    ? cancelBooking(item, isAdmin, cancellationTime, reason, user.id) : item));
+                closeModal();
+                setToast('Demo cancellation recorded. See Payments for refund details.');
+            }
+
+            setModal({
+                title: 'Cancel booking?',
+                body: (
+                    <>
+                        <p>{booking.name} · {booking.date} · {booking.time}</p>
+                        <label htmlFor="cancellation-reason">Cancellation reason</label>
+                        <select id="cancellation-reason" value={reason} onChange={event => showQuote(event.target.value)}>
+                            <option value="customer">Customer request</option>
+                            <option value="cafe">Café or console issue</option>
+                        </select>
+                        <div className="panel">
+                            <p>Original payment: {formatMoney(booking.amount)}</p>
+                            <p>Cancellation fee: {formatMoney(quote.cancellationFee)}</p>
+                            <p>Refund amount: {formatMoney(quote.refundAmount)}</p>
+                            <p>Net payment: {formatMoney(quote.retainedAmount)}</p>
+                        </div>
+                        <p className="muted spaced">{quote.refundAmount === 0
+                            ? 'No refund applies within 30 minutes of the scheduled start.'
+                            : booking.paymentMethod === 'Cash'
+                                ? 'Demo: confirm cash has been returned.'
+                                : 'Demo: simulate a successful bKash refund.'}</p>
+                        <button className="danger full" onClick={confirm}>
+                            {quote.refundAmount === 0 ? 'Confirm cancellation' : booking.paymentMethod === 'Cash'
+                                ? 'Confirm cash returned and cancel (demo)' : 'Simulate refund and cancel'}
+                        </button>
+                        <button className="outline full" onClick={closeModal}>Go back</button>
+                    </>
+                ),
+            });
         }
 
-        setModal({
-            title: 'Cancel booking?',
-            body: (
-                <>
-                    <p className="spaced">{booking.name} · {booking.date} · {booking.time}</p>
-                    <p className="panel">{now <= getBookingStartTime(booking) - 1800000 ? 'Full sandbox refund applies.' : 'No refund applies.'}</p>
-                    <button className="danger" onClick={cancel}>Confirm cancellation</button>
-                </>
-            ),
-        });
+        showQuote();
     }
 
     function finishSession(booking) {

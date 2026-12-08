@@ -6,7 +6,6 @@ function LiveStationCard({ station, session, customer }) {
     const { status, booking, remaining, percent } = session;
     const active = status === 'In use';
     const endingSoon = active && remaining <= 15 * 60 * 1000;
-    const timerLabel = active ? 'Time remaining' : status === 'Pending' ? 'Payment hold expires in' : 'Session starts in';
 
     return (
         <article className="panel live-station">
@@ -21,11 +20,19 @@ function LiveStationCard({ station, session, customer }) {
                         <h3>{customer(booking).name}</h3>
                         <p className="muted">{booking.players} player(s) · {booking.bookingSource || 'Online'}</p>
                     </div>
-                    <div className="live-clock">
-                        <small>{timerLabel}</small>
-                        <strong className={endingSoon ? 'ending-soon' : ''}>{formatCountdown(remaining)}</strong>
-                        {active && <progress className={endingSoon ? 'ending-soon' : ''} max={100} value={Math.max(0, Math.min(100, percent))} aria-label="Session time remaining" />}
-                    </div>
+                    {active ? (
+                        <div className="live-clock">
+                            <small>Time remaining</small>
+                            <strong className={endingSoon ? 'ending-soon' : ''}>{formatCountdown(remaining)}</strong>
+                            <progress className={endingSoon ? 'ending-soon' : ''} max={100} value={percent} aria-label="Session time remaining" />
+                        </div>
+                    ) : (
+                        <p className="muted spaced">
+                            {status === 'Reserved'
+                                ? 'Not in use now. Countdown starts at the scheduled time.'
+                                : 'Awaiting payment. Gaming countdown has not started.'}
+                        </p>
+                    )}
                     <div className="details">
                         <div><small>Date</small><b>{booking.date}</b></div>
                         <div><small>Session</small><b>{booking.time}–{formatHour(parseInt(booking.time) + booking.hours)}</b></div>

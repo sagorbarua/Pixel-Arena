@@ -93,3 +93,13 @@ Sign in as the existing admin, open Walk-in Booking, select a guest, console, da
 Live Stations shows the next paid reservation, active countdown, pending hold, available or unavailable station. It uses the existing application-wide one-second clock. Countdown is removed from customer booking history.
 
 **Limitations:** hourly starting slots only (not immediate minute-level counter starts); all bookings, payments and guest data are temporary demo state and reset on refresh. Browser tabs do not share state. Payment and refund confirmations are simulated, not actual money movement. The recorded actor and timestamp are demo metadata, not a durable audit log. Real deployment requires server authorization, atomic database reservations, provider verification, durable audit history and server time.
+
+## Scheduled session lifecycle
+
+Successful demo payment stores a Confirmed reservation. `getSessionStatus` derives Reserved, In use, or Completed from its scheduled Bangladesh start/end timestamps. Only an active session shows a gaming countdown in Admin → Live Stations. A future reservation does not occupy the station outside its reserved interval. Both customer and walk-in bookings use `isSlotBlocked` for overlap protection. Adjacent sessions are allowed. Pending payment holds expire after ten minutes or at the scheduled start, whichever comes first.
+
+Demo state is in memory, so a page refresh loses newly created bookings. Real persistence, authoritative clock, concurrent reservation enforcement and payment verification require the backend.
+
+### Cancellation and refund demo
+
+Only administrators can cancel paid upcoming reservations. Customer-requested cancellations at least 30 minutes before the start retain BDT 50; later cancellations receive no refund. Café-related cancellations before the start waive the fee and refund the full payment. The confirmation dialog rechecks the time-based quote. Cash confirmation and bKash refund success are simulations. Original payment amounts remain intact; refund amounts and fees appear in payment history, invoice preview, PDF and CSV, and net revenue deducts only the refunded amount. Active sessions retain the existing end-session action, not cancellation. Production requires server-side refund verification and idempotency.

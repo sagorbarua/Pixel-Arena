@@ -87,5 +87,5 @@ test('live station monitors pending hold and maintenance; active paid session re
 test('cash appears in existing net income; demo refund deducts amount', () => {
     const booking = cashBooking();
     assert.equal(getNetIncome([booking]), 300);
-    assert.equal(getNetIncome([cancelBooking(booking, true, now)]), 0);
+    assert.equal(getNetIncome([cancelBooking(booking, true, now)]), 50);
 });
