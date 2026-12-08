@@ -1,3 +1,5 @@
+import { getRefundAmount } from './booking.js';
+
 // Shared calculations for customer history and profile summaries.
 export function getHoursPlayed(bookings) {
     const hours = bookings
@@ -8,8 +10,8 @@ export function getHoursPlayed(bookings) {
 
 export function getTotalSpent(bookings) {
     return bookings
-        .filter(booking => booking.payment === 'Success' && booking.refund !== 'Refunded')
-        .reduce((total, booking) => total + booking.amount, 0);
+        .filter(booking => booking.payment === 'Success')
+        .reduce((total, booking) => total + booking.amount - getRefundAmount(booking), 0);
 }
 
 // Revenue records the refund on its own date, which can differ from payment date.
@@ -18,7 +20,7 @@ export function getNetIncome(bookings, periodKey = '') {
         const paymentMatches = !periodKey || booking.paid?.startsWith(periodKey);
         const refundMatches = !periodKey || booking.refunded?.startsWith(periodKey);
         const paid = booking.payment === 'Success' && paymentMatches ? booking.amount : 0;
-        const refunded = booking.refund === 'Refunded' && refundMatches ? booking.amount : 0;
+        const refunded = refundMatches ? getRefundAmount(booking) : 0;
         return total + paid - refunded;
     }, 0);
 }
