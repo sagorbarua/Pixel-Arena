@@ -1,105 +1,378 @@
-# PIXEL ARENA — React frontend
+# Gaming Café Management System
 
-One responsive retro-gaming café interface. This project currently runs with fictional demo data, not real authentication, payments or a database. The ASP.NET Core API is planned; the existing API client is an integration boundary and is not called by the demo.
+![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white) ![C%23](https://img.shields.io/badge/C%23-14-239120) ![React](https://img.shields.io/badge/React-Vite-61DAFB?logo=react&logoColor=black) ![SQL Server](https://img.shields.io/badge/Database-SQL%20Server-CC2927) ![Payments](https://img.shields.io/badge/bKash-Sandbox-E2136E) ![Architecture](https://img.shields.io/badge/Architecture-Layered-blue)
 
-## Run locally (Microsoft Visual Studio)
+A full-stack web application designed to simplify gaming café operations through hourly console reservations, secure authentication, sandbox payments, automated invoicing, and administrative reporting. Customers can reserve a console-and-TV gaming station, while administrators manage availability, sessions, customers, and revenue from a centralized dashboard.
 
-1. Install a compatible Node.js LTS version (Node 22.12+ is a suitable baseline).
-2. In Visual Studio, select **File > Open > Folder** and open the folder containing `package.json`.
-3. Select **View > Terminal**. Run `npm install` if dependencies need installing, or `npm ci` when you have a synchronized, committed `package-lock.json`.
-4. Run `npm test` and review `npm audit`. Run `npm run lint` if the existing local project has ESLint configured. Do not skip failed checks when preparing a release.
-5. Run `npm run build`, then `npm run dev`. Open the localhost address printed by Vite.
+> **Project status:** This README documents the specified system design and target functionality. Implementation completeness has not been verified against the source repository. All bKash transactions are sandbox demonstrations; no real money is processed.
 
-Development mode enables the demo by default. A production build is disabled unless `VITE_APP_MODE=demo` is set explicitly. To enable the fictional demo locally, create `.env.local` beside `package.json` with that setting. Restart Vite after changing environment variables.
+## Table of Contents
 
-| Demo role | Email | Password |
-| --- | --- | --- |
-| Customer | player@example.com | Pixel123! |
-| Administrator | admin@example.com | Admin123! |
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [System Architecture](#system-architecture)
+- [Database Design](#database-design)
+- [Booking and Pricing](#booking-and-pricing)
+- [Payment and Invoice Workflow](#payment-and-invoice-workflow)
+- [Security and Reliability](#security-and-reliability)
+- [Getting Started](#getting-started)
+- [End-to-End Testing](#end-to-end-testing)
+- [Development Roadmap](#development-roadmap)
 
-These are public fixture credentials. Do not use real credentials or personal information. Demo accounts, reservations, and console changes reset on refresh; newly registered demo accounts cannot sign in again after logout. Only theme preferences are stored in browser storage.
+## Features
 
-## Where to edit code
+### Authentication and User Management
 
-| File | Responsibility |
+- Google sign-in on both login and registration pages.
+- Mandatory profile completion for new users: full name, unique username, password, gender, age, and phone number. Google email is read-only.
+- Client-side and server-side validation, including minimum age of 10 and Bangladesh phone-number validation.
+- Application-issued JWT authentication with Admin and Customer role claims.
+- Role-based dashboard redirection and protected routes; incomplete profiles cannot access booking or dashboards.
+- Editable customer profile (name, phone, age, and gender).
+
+### Customer Portal
+
+- Dashboard displaying six initially seeded gaming stations with name, console type, and availability status.
+- Color-coded availability and booking controls for available stations only.
+- Date selection and time-slot calendar with occupied slots disabled.
+- Booking for 1–4 players and 1–5 whole hours, with a live price preview and authoritative server-side pricing.
+- Ten-minute temporary reservation hold during checkout.
+- bKash sandbox checkout and verified payment confirmation.
+- Booking cancellation before the session starts, with policy-based refund handling.
+- Live session countdown based on the server-provided session end time.
+- Payment history showing console, date, players, hours, amount, transaction ID, payment status, and refund status.
+- Downloadable PDF invoices for successful payments.
+- Email confirmation with invoice attachment and cancellation/refund notifications.
+
+### Admin Portal
+
+| Module | Functionality |
 | --- | --- |
-| `src/main.jsx` | Application entry, runtime mode and error boundary. |
-| `src/App.jsx` | Shared demo state, authentication routing, booking and admin actions. |
-| `src/Auth.jsx` | Login, Google simulation, sign-up and profile-completion forms. |
-| `src/AuthArt.jsx` | Original platformer and arcade-maze illustrations. |
-| `src/Art.jsx` | Lobby world, console artwork and avatars. |
-| `src/data.js` | Fictional seed records, hourly rates, currency and Bangladesh time helpers. |
-| `src/components/PortalLayout.jsx` | Header, sidebar and responsive navigation. |
-| `src/components/UI.jsx` | Shared page heading, statistics, status tags, filters and avatar picker. |
-| `src/components/Modal.jsx` | Shared modal UI and Escape-key handling. |
-| `src/domain/booking.js` | Availability, pricing, booking holds, payments, refunds and session rules. |
-| `src/domain/validation.js` | Allowed profile/station fields and input rules. |
-| `src/domain/statistics.js` | Customer hours, spending and net revenue calculations. |
-| `src/features/lobby/Lobby.jsx` | Station cards, filtering and Find a Station. |
-| `src/features/bookings/Reservation.jsx` | Date, duration, squad, time slots and demo checkout. |
-| `src/features/admin/LiveStations.jsx` | Admin-only station monitoring and remaining session time. |
-| `src/features/admin/WalkInBooking.jsx` | Guest reservation, cash confirmation and bKash demo checkout. |
-| `src/features/bookings/TimeSlotPicker.jsx` | Shared time-slot selection for both booking flows. |
-| `src/features/bookings/Bookings.jsx` | Reservation history and admin cancellation/end actions. |
-| `src/features/payments/Payments.jsx` | Payment history, invoice actions and CSV export. |
-| `src/features/payments/InvoicePreview.jsx` | Invoice dialog presentation. |
-| `src/features/profile/Profile.jsx` | Player information and summary statistics. |
-| `src/features/profile/ProfileEditor.jsx` | Editable player fields. |
-| `src/features/profile/ProfileCover.jsx` | Static profile artwork (local SVG and CSS). |
-| `src/features/admin/Dashboard.jsx` | Admin metrics and revenue chart. |
-| `src/features/admin/Consoles.jsx` | Console management list. |
-| `src/features/admin/StationEditor.jsx` | Add/edit console form. |
-| `src/features/admin/Customers.jsx` | Customer list and CSV export. |
-| `src/services/demoAuth.js` | Fictional authentication and registration. |
-| `src/services/demoInvoice.js` | Client-generated demo PDF. |
-| `src/services/apiClient.js` | Future HTTPS JSON request boundary, CSRF preparation, validation and error handling. |
-| `src/config/runtime.js` | Explicit demo-mode gate. |
-| `src/hooks/useTheme.js` | Theme preference only. |
-| `src/utils/csv.js` | CSV serialization and spreadsheet formula-injection protection. |
-| `src/utils/scroll.js` | Eased scrolling and cancellation. |
-| `src/styles.css` | Global colors, component styles, animations and responsive rules. |
-| `tests/` | Node unit tests, including mocked API transport. |
+| Dashboard | Total income, users, bookings, and console counts by status |
+| Console management | Add, edit, delete stations; update availability and maintenance reason |
+| Booking management | Filter by status, console, date range, or user; cancel bookings or manually end running sessions |
+| Customer management | Search, sort, and paginate customers; view contact details, lifetime hours played, and total spending |
+| Revenue analytics | Daily, monthly, and yearly income charts using Recharts; successful payments net of refunds |
+| Payment management | View all customers' transactions, filter by date or user, and download eligible invoices |
+| CSV export | Export users, payments, and income reports |
 
-## Debugging a feature
+### Automated Operations
 
-Use **Ctrl+Shift+F** in Visual Studio to find a visible label, function name or CSS class. Start with the feature component in the table above, follow imports to the domain/service file, and change the smallest responsible function. Add or update a regression test before committing. Use browser developer tools for layout, console errors and network inspection.
+- Background worker releases expired unpaid reservations.
+- Background worker marks sessions completed when their scheduled end time is reached.
+- Verified successful payments generate one invoice per payment.
+- Repeated payment callbacks must not create duplicate invoices or confirmations.
 
-### Booking-hour example (not changed by this refactor)
+## Technology Stack
 
-`OPENING_HOUR = 10` and `CLOSING_HOUR = 22` are in `src/domain/booking.js`. `TimeSlotPicker.jsx` and `PortalLayout.jsx` use the same constants. The final allowed start is `CLOSING_HOUR - duration`. A three-hour session can start at 19:00, but not 20:00.
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite, React Router, Axios |
+| Styling and visualization | Tailwind CSS, Recharts |
+| Backend | ASP.NET Core Web API, .NET 10 LTS, C# 14 |
+| Data access | Entity Framework Core 10, Code First, migrations |
+| Database | Microsoft SQL Server |
+| Authentication | Google Identity / OAuth, JWT, ASP.NET Core Identity PasswordHasher |
+| Payments | bKash Tokenized Checkout (sandbox only) |
+| PDF generation | QuestPDF |
+| Email | MailKit, configurable SMTP, development log-only sender |
+| Background processing | BackgroundService / IHostedService |
+| API documentation | Built-in OpenAPI with Scalar or Swagger UI |
+| Optional real-time updates | SignalR |
 
-### Coding conventions
+## System Architecture
 
-- Use descriptive names, one statement per line, and consistent indentation.
-- Keep UI, domain rules and API communication separate. Extract shared logic when it is actually reused; avoid wrapper layers that add no value.
-- Explain reasons for non-obvious rules, not every line of code.
-- Keep pricing and role checks on the server when real integration is available. Frontend checks are only UX and defense in depth.
-- Commit meaningful changes and tests together. Do not commit `node_modules`, local `.env` files, `.vs`, keys, certificates or build output.
+The system follows a **layered client–server architecture**. The React single-page application communicates with an ASP.NET Core REST API. Controllers handle HTTP requests, services enforce business rules, and repositories or EF Core DbContext handle persistence. External payment, identity, and email integrations are isolated from the UI; sensitive payment credentials stay on the backend.
 
-## Security and integration boundaries
+```mermaid
+flowchart TD
+    U[Customer / Admin] --> UI[React SPA]
+    UI -->|HTTPS REST / JWT| API[ASP.NET Core API Controllers]
+    UI -->|Google sign-in| G[Google Identity]
+    G -. Identity token .-> UI
+    API --> S[Business Services]
+    S -->|Validate Google identity| G
+    S --> D[Repositories / EF Core DbContext]
+    D --> DB[(SQL Server)]
+    S --> P[bKash Sandbox]
+    P -->|Payment callback| API
+    S --> PDF[QuestPDF Invoice Generator]
+    S --> E[MailKit / SMTP]
+    PDF --> E
+    W[Background Workers] --> S
+```
 
-No private values in React or `VITE_` configuration. The future backend must enforce authentication, authorization, ownership, booking overlap constraints, expiry, pricing, payment verification, refunds and invoice generation. The frontend demo does not provide production security. The proposed API client uses cookies with CSRF protection; finalize that contract with the .NET backend, including CORS and session lifecycle. The client supports JSON and encoded query parameters, not real OAuth or binary invoice downloads. The CSP in `netlify.toml` is intentionally restricted to the demo; review it with the actual backend and Google integration.
+| Layer | Responsibility |
+| --- | --- |
+| Presentation | Customer/admin pages, navigation, forms, charts, slot picker, and countdown |
+| API | Routing, authorization, DTO validation, HTTP responses, OpenAPI contracts |
+| Business logic | Authentication, booking rules, pricing, payment verification, refunds, invoices, reporting |
+| Persistence | EF Core entities, queries, transactions, migrations, and SQL Server storage |
+| Infrastructure | Google identity verification, bKash integration, PDF rendering, email, and scheduled workers |
 
-## Verification and deployment
+### Suggested Repository Organization
 
-Run `npm test`, lint (when configured), `npm audit` and `npm run build` before deployment. The supplied reference package has no lockfile or ESLint dependency configuration; retain your local synchronized lockfile and existing ESLint setup when integrating this refactor. The included GitHub workflow still uses `npm install`; once your lockfile is synchronized and committed, use `npm ci` for reproducible CI and add the existing lint command. Netlify publishes `dist` with SPA redirects and security headers. Use demo mode only for fictional testing.
+The following is a logical folder layout, not a verified listing of the repository.
 
-See `TEST-RESULTS.txt` for checks actually executed. Full browser and production build verification is still required. Test login/logout, both roles, registration, profile updates, PDF download, console management, payments, responsive screens, reduced motion, and booking conflicts before merging.
+```text
+GamingCafeManagementSystem/
+├── backend/
+│   ├── Controllers/
+│   ├── Services/
+│   ├── Repositories/
+│   ├── Data/
+│   ├── Entities/
+│   ├── DTOs/
+│   ├── BackgroundServices/
+│   ├── Migrations/
+│   ├── Program.cs
+│   └── appsettings.json
+├── frontend/
+│   ├── src/
+│   │   ├── api/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   │   ├── customer/
+│   │   │   └── admin/
+│   │   ├── context/
+│   │   └── routes/
+│   └── package.json
+├── .gitignore
+└── README.md
+```
 
-## Admin counter booking and live monitoring
+## Database Design
 
-Sign in as the existing admin, open Walk-in Booking, select a guest, console, date, duration, players and available hourly start. For cash, confirm receipt and submit. For bKash, use the simulated checkout. Both flows share the same in-memory booking list and pricing/overlap rules. Successful payments appear in existing revenue totals, payment history and PDF invoices. No staff account or new revenue chart is needed.
+The relational database uses EF Core Code First migrations. The core entities are shown below; fields are a conceptual summary rather than a verified schema.
 
-Live Stations shows the next paid reservation, active countdown, pending hold, available or unavailable station. It uses the existing application-wide one-second clock. Countdown is removed from customer booking history.
+```mermaid
+erDiagram
+    USERS ||--o{ BOOKINGS : creates
+    CONSOLES ||--o{ BOOKINGS : hosts
+    BOOKINGS ||--o{ PAYMENTS : receives
+    PAYMENTS ||--o| INVOICES : generates
+    USERS {
+        int id PK
+        string email
+        string username
+        string passwordHash
+        string role
+    }
+    CONSOLES {
+        int id PK
+        string name
+        string consoleType
+        string status
+    }
+    BOOKINGS {
+        int id PK
+        int userId FK
+        int consoleId FK
+        datetime startTimeUtc
+        datetime endTimeUtc
+        int players
+        decimal totalAmount
+        string status
+    }
+    PAYMENTS {
+        int id PK
+        int bookingId FK
+        decimal amount
+        string transactionId
+        string status
+        string refundStatus
+    }
+    INVOICES {
+        int id PK
+        int paymentId FK
+        string invoiceNumber
+        datetime issuedAtUtc
+    }
+    PRICING_RULES {
+        int id PK
+        int players
+        decimal hourlyRate
+    }
+```
 
-**Limitations:** hourly starting slots only (not immediate minute-level counter starts); all bookings, payments and guest data are temporary demo state and reset on refresh. Browser tabs do not share state. Payment and refund confirmations are simulated, not actual money movement. The recorded actor and timestamp are demo metadata, not a durable audit log. Real deployment requires server authorization, atomic database reservations, provider verification, durable audit history and server time.
+Pricing rules provide the server-side rate lookup by player count. The payment-to-invoice relationship is optional until payment succeeds and then must be one-to-one. The design permits multiple payments per booking to accommodate future purchases such as extra hours.
 
-## Scheduled session lifecycle
+## Booking and Pricing
 
-Successful demo payment stores a Confirmed reservation. `getSessionStatus` derives Reserved, In use, or Completed from its scheduled Bangladesh start/end timestamps. Only an active session shows a gaming countdown in Admin → Live Stations. A future reservation does not occupy the station outside its reserved interval. Both customer and walk-in bookings use `isSlotBlocked` for overlap protection. Adjacent sessions are allowed. Pending payment holds expire after ten minutes or at the scheduled start, whichever comes first.
+| Players | Hourly rate (BDT) |
+| :---: | ---: |
+| 1 | 130 |
+| 2 | 150 |
+| 3 | 180 |
+| 4 | 200 |
 
-Demo state is in memory, so a page refresh loses newly created bookings. Real persistence, authoritative clock, concurrent reservation enforcement and payment verification require the backend.
+**Total = hourly rate × duration in hours.** For example, three players booking two hours pay BDT 360. Rates are stored in the `PricingRules` table rather than trusted from the client.
 
-### Cancellation and refund demo
+- Default operating hours: 10:00–23:00, configurable, displayed in Asia/Dhaka time.
+- Only available stations can be reserved.
+- Overlapping confirmed bookings and unexpired pending reservations are rejected, including concurrent requests.
+- New pending reservations hold the slot for ten minutes.
+- Confirmed bookings may be cancelled before the start time. The default configurable policy provides a full refund when cancelled at least 30 minutes before the session, and no refund otherwise.
+- Lifetime hours played are derived from completed sessions only.
 
-Only administrators can cancel paid upcoming reservations. Customer-requested cancellations at least 30 minutes before the start retain BDT 50; later cancellations receive no refund. Café-related cancellations before the start waive the fee and refund the full payment. The confirmation dialog rechecks the time-based quote. Cash confirmation and bKash refund success are simulations. Original payment amounts remain intact; refund amounts and fees appear in payment history, invoice preview, PDF and CSV, and net revenue deducts only the refunded amount. Active sessions retain the existing end-session action, not cancellation. Production requires server-side refund verification and idempotency.
+```mermaid
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Confirmed: Verified successful payment
+    Pending --> Expired: Reservation hold expires
+    Pending --> Cancelled: Cancellation
+    Confirmed --> Cancelled: Booking cancelled
+    Confirmed --> Completed: Session ends
+```
+
+| Record | Supported statuses |
+| --- | --- |
+| Console | Available, Maintenance, Unavailable |
+| Booking | Pending, Confirmed, Cancelled, Expired, Completed |
+| Payment | Pending, Success, Failed, Cancelled |
+| Refund | None, Requested, Refunded, Failed |
+
+An active session is derived from a confirmed booking's time window, rather than requiring a separate booking status.
+
+## Payment and Invoice Workflow
+
+```mermaid
+sequenceDiagram
+    actor C as Customer
+    participant R as React App
+    participant A as ASP.NET API
+    participant B as bKash Sandbox
+    participant D as SQL Server
+    C->>R: Select station, time and players
+    R->>A: Request booking and checkout
+    A->>D: Validate slot and create pending booking
+    A->>B: Grant Token and Create Payment
+    B-->>A: Checkout URL
+    A-->>R: Checkout URL
+    R->>B: Redirect to sandbox checkout
+    B->>A: Payment callback
+    A->>B: Execute Payment and Query Payment
+    B-->>A: Verified payment result
+    alt Successful and eligible booking
+        A->>D: Confirm booking and create invoice idempotently
+        A-->>C: Confirmation email with PDF invoice
+    else Failed, cancelled or unresolved
+        A->>D: Record payment outcome and reconcile reservation
+    end
+```
+
+The server verifies payment before confirming the booking. Refunds use the sandbox refund API where available; otherwise the specification allows a clearly identified simulated refund. A late successful payment after reservation expiry requires explicit reconciliation so an occupied slot is not double-booked; the exact implementation should be verified before deployment.
+
+### Invoice Generation
+
+Each successful payment receives one uniquely numbered, sequential invoice (for example, `INV-2026-000123`). The invoice includes café name/address, issue date, customer contact information, station and session details, player count, hourly rate, total, bKash transaction ID, payment and applicable refund status, and a sandbox disclaimer.
+
+The specified download endpoint is:
+
+```http
+GET /api/invoices/{paymentId}/download
+Authorization: Bearer <JWT>
+```
+
+Customers may download only their own successful-payment invoices; admins may download any eligible invoice. Refund status should be reflected on regenerated or updated invoices. Other endpoint names can be discovered in the application's OpenAPI documentation once implemented.
+
+## Security and Reliability
+
+- Server-side role enforcement and resource ownership checks; frontend protected routes supplement, not replace, API authorization.
+- Hashed passwords using ASP.NET Core Identity PasswordHasher; no plaintext password storage.
+- Validate input on both client and server; expose DTOs instead of raw database entities.
+- Protect booking consistency through transactional or equivalent concurrency control.
+- Verify payment status on the backend and make callbacks idempotent.
+- Keep Google, JWT, database, SMTP, and bKash secrets outside source control.
+- Use global exception handling with ProblemDetails and restricted development CORS.
+- Store timestamps in UTC and convert to Asia/Dhaka for presentation.
+- Seed one admin, six consoles with mixed statuses, and sample customers, bookings, payments, and invoices for demonstrations.
+
+## Getting Started
+
+### Prerequisites
+
+- .NET 10 SDK and compatible EF Core CLI tooling
+- Microsoft SQL Server (local or accessible development instance)
+- Node.js and npm compatible with the repository's Vite version
+- Google OAuth client configuration
+- bKash sandbox merchant credentials and test wallet details
+- SMTP credentials if real development email delivery is desired
+
+### Local Setup
+
+These commands assume the suggested `backend/` and `frontend/` directories and a single startup API project. Adjust them to match the actual solution structure and configuration keys.
+
+1. Clone your GitHub repository and open its root directory.
+2. Configure the backend using .NET user secrets or environment variables. If user secrets have not been initialized, run `dotnet user-secrets init` inside the API project directory.
+3. Restore the backend, apply existing migrations, and start the API:
+
+   ```bash
+   cd backend
+   dotnet restore
+   dotnet ef database update
+   dotnet run
+   ```
+
+   Install or update the `dotnet-ef` CLI to a compatible 10.x version if necessary. In a multi-project solution, specify the migration and startup projects explicitly.
+
+4. In a second terminal, install and start the frontend:
+
+   ```bash
+   cd frontend
+   npm install
+   npm run dev
+   ```
+
+5. Open the URL printed by Vite, configure the frontend API base URL to match the API startup URL, and use the configured OpenAPI UI to inspect available endpoints.
+
+### Configuration Checklist
+
+Exact configuration key names depend on the implementation.
+
+| Configuration | Required values |
+| --- | --- |
+| Database | SQL Server connection string |
+| Google Identity | OAuth client ID and any required server-side credentials; allowed origins/redirect URLs |
+| JWT | Signing key, issuer, audience, expiration |
+| bKash sandbox | Base URL, app key, app secret, username, password, reachable callback URL |
+| Email | SMTP host, port, sender, credentials; log-only development option |
+| Café | Name, address, opening hours, refund policy, reservation hold duration |
+| Frontend | API base URL, public Google client ID, allowed CORS origin |
+
+Obtain sandbox credentials and current test wallet numbers through the [bKash Developer Portal](https://developer.bka.sh/). Never use real wallet credentials for testing or commit secrets to GitHub.
+
+## End-to-End Testing
+
+The following is a suggested acceptance-test checklist, not a claim of completed tests.
+
+- [ ] Sign in with Google, complete a new profile, and verify role-based access.
+- [ ] Reserve an available station and verify pricing for different player counts and durations.
+- [ ] Attempt an overlapping reservation from a second account and verify rejection.
+- [ ] Leave a pending booking unpaid and verify that the slot is released after ten minutes.
+- [ ] Complete a sandbox payment and verify booking confirmation, payment history, and a single invoice.
+- [ ] Repeat the payment callback and verify no duplicate invoice is created.
+- [ ] Verify invoice ownership checks and email confirmation.
+- [ ] Test cancellation inside and outside the refund window.
+- [ ] Verify live session countdown and automatic completion.
+- [ ] Verify admin console management, booking filters, user statistics, net revenue charts, and CSV exports.
+
+## Development Roadmap
+
+The specified development sequence is:
+
+1. Solution structure, entities, DbContext, migrations, and seed data
+2. Google authentication, profile completion, JWT, and roles
+3. Console and booking APIs, pricing, overlap prevention, cancellation
+4. Background workers for booking expiry and session completion
+5. bKash sandbox checkout and refunds
+6. PDF invoices and email notifications
+7. Admin APIs, statistics, and CSV reports
+8. React customer portal and authentication routes
+9. React admin dashboard and charts
+10. Optional SignalR real-time console status
+11. Setup documentation and end-to-end testing
+
+---
+
+**Gaming Café Management System** — an integrated approach to console reservations, customer experience, and café operations.
