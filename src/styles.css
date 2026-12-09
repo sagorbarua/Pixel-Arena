@@ -128,7 +128,7 @@ small {
 .row,.actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 20px;
     flex-wrap: wrap;
 }
 
@@ -933,6 +933,8 @@ td small {
     .admin .brand {
         font-size: 15px;
     }
+
+    
 
     .top .actions {
     display: flex;
