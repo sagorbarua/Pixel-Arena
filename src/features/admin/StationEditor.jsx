@@ -1,12 +1,12 @@
 import React from 'react';
 import { stationStatuses } from '../../domain/validation.js';
 
-export default function StationEditor({ station, defaultName, onSave }) {
+export default function StationEditor({ station, defaultName, onSave })
+ {
     function submit(event) {
         event.preventDefault();
         onSave(Object.fromEntries(new FormData(event.currentTarget)));
     }
-
     return (
         <form onSubmit={submit}>
             <label>Station name<input name="name" required defaultValue={station?.name || defaultName} /></label>
@@ -15,7 +15,7 @@ export default function StationEditor({ station, defaultName, onSave }) {
                 {stationStatuses.map(status => <option key={status}>{status}</option>)}
             </select></label>
             <label>Maintenance reason<input name="reason" defaultValue={station?.reason || ''} /></label>
-            <button className="primary full">Save console</button>
+            <button className="primary full">Save console</button> 
         </form>
     );
 }
