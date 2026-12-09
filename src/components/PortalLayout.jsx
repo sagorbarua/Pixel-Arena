@@ -31,7 +31,7 @@ export default function PortalLayout({ isAdmin, theme, toggleTheme, logout, chil
             <header className="top">
                 <div className="brand"><span>▦</span>{isAdmin ? 'Arena Management' : 'PIXEL ARENA'}</div>
                 <div className="actions">
-                    <span className="demo-indicator">DEMO · No real payments</span>
+                   
                     <button className="outline" onClick={toggleTheme}>{theme === 'light' ? '☾ Dark' : '☀ Light'}</button>
                     <button className="outline" onClick={logout}>Sign out</button>
                 </div>
