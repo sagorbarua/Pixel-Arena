@@ -935,8 +935,17 @@ td small {
     }
 
     .top .actions {
-        gap: 5px;
-    }
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.top .actions .outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+}
 
     .top button {
         font-size: 11px;
