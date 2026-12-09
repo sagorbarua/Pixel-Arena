@@ -1,3 +1,4 @@
+//this is the code for admin dashboard
 import React, { useState } from 'react';
 import { formatMoney, getBangladeshDate } from '../../data.js';
 import { getNetIncome } from '../../domain/statistics.js';
