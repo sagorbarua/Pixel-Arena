@@ -1,4 +1,4 @@
-namespace GamingCafe.API.Enums
+namespace CafeManagementApi.Enums
 {
     public enum BookingStatus
     {
