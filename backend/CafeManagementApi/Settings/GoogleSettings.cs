@@ -1,6 +1,8 @@
-﻿namespace CafeManagementApi.Settings
+namespace CafeManagementApi.Settings;
+
+public sealed class GoogleSettings
 {
-    public class GoogleSettings
-    {
-    }
+    public const string SectionName = "Google";
+
+    public string ClientId { get; set; } = string.Empty;
 }
