@@ -25,10 +25,17 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddJwtAuthentication(
     builder.Configuration);
 
+    // Admin account initialization
+builder.Services.Configure<AdminSettings>(
+    builder.Configuration.GetSection(
+        AdminSettings.SectionName));
+
+builder.Services.AddScoped<DbSeeder>();
+
 builder.Services.AddScoped<
     IPasswordHasher<User>,
     PasswordHasher<User>>();
-    
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
@@ -72,5 +79,14 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 app.MapControllers();
+
+// Initialize the administrator when explicitly enabled.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var seeder = scope.ServiceProvider
+        .GetRequiredService<DbSeeder>();
+
+    await seeder.SeedAdminAsync();
+}
 
 app.Run();
