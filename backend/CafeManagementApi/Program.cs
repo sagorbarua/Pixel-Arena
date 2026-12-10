@@ -1,8 +1,23 @@
+using CafeManagementApi.Services;
+using CafeManagementApi.Settings;
 using CafeManagementApi.Data;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Google authentication configuration
+builder.Services
+    .AddOptions<GoogleSettings>()
+    .Bind(builder.Configuration.GetSection(
+        GoogleSettings.SectionName))
+    .Validate(
+        settings => !string.IsNullOrWhiteSpace(settings.ClientId),
+        "Google Client ID is required.")
+    .ValidateOnStart();
+
+// Authentication service
+builder.Services.AddScoped<AuthService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
