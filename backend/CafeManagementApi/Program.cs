@@ -1,3 +1,4 @@
+using CafeManagementApi.Security;
 using CafeManagementApi.Services;
 using CafeManagementApi.Settings;
 using CafeManagementApi.Data;
@@ -18,6 +19,9 @@ builder.Services
 
 // Authentication service
 builder.Services.AddScoped<AuthService>();
+
+builder.Services.AddJwtAuthentication(
+    builder.Configuration);
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -50,12 +54,14 @@ app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseCors("ReactClient");
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+
+    app.MapScalarApiReference().AllowAnonymous();
 }
 
 // Authentication is intentionally not registered until its implementation exists.
+app.UseAuthentication();
+
 app.UseAuthorization();
 app.MapControllers();
 
