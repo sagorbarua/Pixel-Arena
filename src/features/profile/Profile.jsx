@@ -39,6 +39,7 @@ export default function Profile({ user, bookings, edit }) {
             />
         </div>
         <div className="panel">
+            
             <h3>Personal information</h3>
             <div className="details">
                 {['name', 'username', 'email', 'phone', 'age', 'gender'].map(field => <div key={field}>
