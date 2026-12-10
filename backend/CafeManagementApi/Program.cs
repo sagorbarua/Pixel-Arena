@@ -1,0 +1,64 @@
+using CafeManagementApi.Services;
+using CafeManagementApi.Settings;
+using CafeManagementApi.Data;
+using Microsoft.EntityFrameworkCore;
+using Scalar.AspNetCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Google authentication configuration
+builder.Services
+    .AddOptions<GoogleSettings>()
+    .Bind(builder.Configuration.GetSection(
+        GoogleSettings.SectionName))
+    .Validate(
+        settings => !string.IsNullOrWhiteSpace(settings.ClientId),
+        "Google Client ID is required.")
+    .ValidateOnStart();
+
+// Authentication service
+builder.Services.AddScoped<AuthService>();
+
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
+}
+
+builder.Services.AddControllers();
+builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+builder.Services.AddAuthorization();
+
+builder.Services.AddDbContext<ApplicationDbContext>(
+    options => options.UseSqlServer(
+        builder.Configuration.GetConnectionString(
+            "DefaultConnection")));
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ReactClient", policy =>
+    {
+        policy.WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseHttpsRedirection();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseCors("ReactClient");
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+}
+
+// Authentication is intentionally not registered until its implementation exists.
+app.UseAuthorization();
+app.MapControllers();
+
+app.Run();
