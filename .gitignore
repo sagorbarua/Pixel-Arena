@@ -6,3 +6,16 @@ dist/
 *.local
 coverage/
 *.log
+
+# ASP.NET Core and Visual Studio
+bin/
+obj/
+.vs/
+TestResults/
+*.user
+*.suo
+*.mdf
+*.ldf
+*.pfx
+*.publishsettings
+appsettings.Local.json

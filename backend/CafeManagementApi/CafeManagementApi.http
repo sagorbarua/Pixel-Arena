@@ -1,0 +1,6 @@
+@CafeManagementApi_HostAddress = https://localhost:7263
+
+GET {{CafeManagementApi_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###

@@ -1,0 +1,323 @@
+
+> pixel-arena@2.0.0 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: HTTPS only outside localhost
+ok 1 - HTTPS only outside localhost
+  ---
+  duration_ms: 2.444596
+  type: 'test'
+  ...
+# Subtest: requests restricted to configured origin and API paths
+ok 2 - requests restricted to configured origin and API paths
+  ---
+  duration_ms: 87.771578
+  type: 'test'
+  ...
+# Subtest: mutations require CSRF token
+ok 3 - mutations require CSRF token
+  ---
+  duration_ms: 1.285719
+  type: 'test'
+  ...
+# Subtest: errors hide raw server response; non-JSON rejected
+ok 4 - errors hide raw server response; non-JSON rejected
+  ---
+  duration_ms: 0.87728
+  type: 'test'
+  ...
+# Subtest: rejects base paths and ambiguous request paths before fetching
+ok 5 - rejects base paths and ambiguous request paths before fetching
+  ---
+  duration_ms: 0.468057
+  type: 'test'
+  ...
+# Subtest: query values encoded without changing destination
+ok 6 - query values encoded without changing destination
+  ---
+  duration_ms: 0.862668
+  type: 'test'
+  ...
+# Subtest: no redirect following or HTTP caching; malformed JSON sanitized
+ok 7 - no redirect following or HTTP caching; malformed JSON sanitized
+  ---
+  duration_ms: 1.255175
+  type: 'test'
+  ...
+# Subtest: price calculated from player count and duration; 10 minute hold
+ok 8 - price calculated from player count and duration; 10 minute hold
+  ---
+  duration_ms: 2.161195
+  type: 'test'
+  ...
+# Subtest: invalid players, hours, dates and opening hours rejected
+ok 9 - invalid players, hours, dates and opening hours rejected
+  ---
+  duration_ms: 0.440674
+  type: 'test'
+  ...
+# Subtest: unavailable console rejected
+ok 10 - unavailable console rejected
+  ---
+  duration_ms: 0.354174
+  type: 'test'
+  ...
+# Subtest: overlap blocked, adjacent slot allowed
+ok 11 - overlap blocked, adjacent slot allowed
+  ---
+  duration_ms: 0.934508
+  type: 'test'
+  ...
+# Subtest: expired hold frees slot and cannot be paid
+ok 12 - expired hold frees slot and cannot be paid
+  ---
+  duration_ms: 0.840023
+  type: 'test'
+  ...
+# Subtest: successful payment and repeated settlement
+ok 13 - successful payment and repeated settlement
+  ---
+  duration_ms: 10.621376
+  type: 'test'
+  ...
+# Subtest: cancelled payment releases slot
+ok 14 - cancelled payment releases slot
+  ---
+  duration_ms: 0.826256
+  type: 'test'
+  ...
+# Subtest: only admin cancels, refunds at 30-minute boundary
+ok 15 - only admin cancels, refunds at 30-minute boundary
+  ---
+  duration_ms: 3.342094
+  type: 'test'
+  ...
+# Subtest: admin cannot end early; completed hours preserved
+ok 16 - admin cannot end early; completed hours preserved
+  ---
+  duration_ms: 0.769574
+  type: 'test'
+  ...
+# Subtest: invoice ownership and successful payment checks
+ok 17 - invoice ownership and successful payment checks
+  ---
+  duration_ms: 0.730552
+  type: 'test'
+  ...
+# Subtest: profile validation and field allowlist
+ok 18 - profile validation and field allowlist
+  ---
+  duration_ms: 5.474701
+  type: 'test'
+  ...
+# Subtest: international Bangladesh phone accepted
+ok 19 - international Bangladesh phone accepted
+  ---
+  duration_ms: 0.259577
+  type: 'test'
+  ...
+# Subtest: station validation and allowlist
+ok 20 - station validation and allowlist
+  ---
+  duration_ms: 0.24787
+  type: 'test'
+  ...
+# Subtest: demo login accepts fixture credentials only
+ok 21 - demo login accepts fixture credentials only
+  ---
+  duration_ms: 0.235363
+  type: 'test'
+  ...
+# Subtest: registration discards password and role injection
+ok 22 - registration discards password and role injection
+  ---
+  duration_ms: 0.468853
+  type: 'test'
+  ...
+# Subtest: CSV formula injection and quotes neutralized
+ok 23 - CSV formula injection and quotes neutralized
+  ---
+  duration_ms: 0.348355
+  type: 'test'
+  ...
+# Subtest: demo requires explicit production opt-in; unsupported live mode fails closed
+ok 24 - demo requires explicit production opt-in; unsupported live mode fails closed
+  ---
+  duration_ms: 0.349682
+  type: 'test'
+  ...
+# Subtest: current closing-time boundary uses the configured closing hour
+ok 25 - current closing-time boundary uses the configured closing hour
+  ---
+  duration_ms: 0.217439
+  type: 'test'
+  ...
+# Subtest: regular cancellation retains exactly 50 BDT at the boundary
+ok 26 - regular cancellation retains exactly 50 BDT at the boundary
+  ---
+  duration_ms: 1.122471
+  type: 'test'
+  ...
+# Subtest: late cancellation retains payment without a separate fee
+ok 27 - late cancellation retains payment without a separate fee
+  ---
+  duration_ms: 0.412574
+  type: 'test'
+  ...
+# Subtest: café cancellation returns full payment even within 30 minutes
+ok 28 - café cancellation returns full payment even within 30 minutes
+  ---
+  duration_ms: 0.311624
+  type: 'test'
+  ...
+# Subtest: non-admin, active, unpaid and already cancelled bookings cannot be refunded
+ok 29 - non-admin, active, unpaid and already cancelled bookings cannot be refunded
+  ---
+  duration_ms: 0.335965
+  type: 'test'
+  ...
+# Subtest: cash and bKash have identical fee and release reserved slots
+ok 30 - cash and bKash have identical fee and release reserved slots
+  ---
+  duration_ms: 0.762977
+  type: 'test'
+  ...
+# Subtest: partial refund is deducted on refund date, not payment date
+ok 31 - partial refund is deducted on refund date, not payment date
+  ---
+  duration_ms: 0.360006
+  type: 'test'
+  ...
+# Subtest: paying a day early reserves the slot but does not start a gaming timer
+ok 32 - paying a day early reserves the slot but does not start a gaming timer
+  ---
+  duration_ms: 6.96126
+  type: 'test'
+  ...
+# Subtest: only the same station and overlapping date/time are reserved
+ok 33 - only the same station and overlapping date/time are reserved
+  ---
+  duration_ms: 2.820169
+  type: 'test'
+  ...
+# Subtest: countdown starts exactly at 21:00 and derives remaining time from scheduled end
+ok 34 - countdown starts exactly at 21:00 and derives remaining time from scheduled end
+  ---
+  duration_ms: 1.936803
+  type: 'test'
+  ...
+# Subtest: session completes exactly at 22:00 even before the state update runs
+ok 35 - session completes exactly at 22:00 even before the state update runs
+  ---
+  duration_ms: 0.335831
+  type: 'test'
+  ...
+# Subtest: cash and online bookings use the same reservation and countdown rules
+ok 36 - cash and online bookings use the same reservation and countdown rules
+  ---
+  duration_ms: 0.736458
+  type: 'test'
+  ...
+# Subtest: pending, expired, cancelled and unpaid bookings never start a gaming countdown
+ok 37 - pending, expired, cancelled and unpaid bookings never start a gaming countdown
+  ---
+  duration_ms: 3.797046
+  type: 'test'
+  ...
+# Subtest: back-to-back paid sessions switch to the next customer at the shared boundary
+ok 38 - back-to-back paid sessions switch to the next customer at the shared boundary
+  ---
+  duration_ms: 1.680929
+  type: 'test'
+  ...
+# Subtest: completed hours use actual played time and round to one decimal
+ok 39 - completed hours use actual played time and round to one decimal
+  ---
+  duration_ms: 1.016822
+  type: 'test'
+  ...
+# Subtest: customer spending excludes refunds and pending payments
+ok 40 - customer spending excludes refunds and pending payments
+  ---
+  duration_ms: 0.237066
+  type: 'test'
+  ...
+# Subtest: revenue counts payments and refunds on their respective dates
+ok 41 - revenue counts payments and refunds on their respective dates
+  ---
+  duration_ms: 0.28168
+  type: 'test'
+  ...
+# Subtest: only admin can record cash; confirmation and valid guest details required
+ok 42 - only admin can record cash; confirmation and valid guest details required
+  ---
+  duration_ms: 1.104015
+  type: 'test'
+  ...
+# Subtest: cash booking records admin, timestamp, guest, calculated price and method
+ok 43 - cash booking records admin, timestamp, guest, calculated price and method
+  ---
+  duration_ms: 0.613572
+  type: 'test'
+  ...
+# Subtest: online and walk-in reservations block each other in both directions
+ok 44 - online and walk-in reservations block each other in both directions
+  ---
+  duration_ms: 0.542441
+  type: 'test'
+  ...
+# Subtest: walk-in uses same closing hours and station status restrictions
+ok 45 - walk-in uses same closing hours and station status restrictions
+  ---
+  duration_ms: 0.475053
+  type: 'test'
+  ...
+# Subtest: bKash walk-in requires settlement and expires; guest never owns customer account
+ok 46 - bKash walk-in requires settlement and expires; guest never owns customer account
+  ---
+  duration_ms: 0.267994
+  type: 'test'
+  ...
+# Subtest: payment cannot be settled after the session begins even before hold expiry
+ok 47 - payment cannot be settled after the session begins even before hold expiry
+  ---
+  duration_ms: 0.167313
+  type: 'test'
+  ...
+# Subtest: live station shows upcoming, active, ending and available states
+ok 48 - live station shows upcoming, active, ending and available states
+  ---
+  duration_ms: 0.843633
+  type: 'test'
+  ...
+# Subtest: live station monitors pending hold and maintenance; active paid session remains visible
+ok 49 - live station monitors pending hold and maintenance; active paid session remains visible
+  ---
+  duration_ms: 0.270587
+  type: 'test'
+  ...
+# Subtest: cash appears in existing net income; demo refund deducts amount
+ok 50 - cash appears in existing net income; demo refund deducts amount
+  ---
+  duration_ms: 0.681353
+  type: 'test'
+  ...
+1..50
+# tests 50
+# suites 0
+# pass 50
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 407.401122
+
+Migration verification
+Solution project path: PASS
+JSON parsing: PASS
+SHA-256: 83 identical, 5 configuration changes
+Offline npm ci: FAILED (ENOTCACHED: yallist)
+Production build: NOT PASSED (vite not installed)
+Backend build and API tests: NOT RUN (dotnet SDK absent)
+Browser and database integration: NOT RUN
