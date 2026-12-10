@@ -19,13 +19,15 @@ builder.Services
         "Google Client ID is required.")
     .ValidateOnStart();
 
-// Authentication service
+// Authentication services
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<JwtService>();
 
+// JWT authentication and authorization
 builder.Services.AddJwtAuthentication(
     builder.Configuration);
 
-    // Admin account initialization
+// Admin account initialization
 builder.Services.Configure<AdminSettings>(
     builder.Configuration.GetSection(
         AdminSettings.SectionName));
