@@ -52,3 +52,4 @@ export default function Profile({ user, bookings, edit }) {
         </div>
     </>;
 }
+//This code is fixed
