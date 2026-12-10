@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
-namespace GamingCafe.API.Models
+namespace CafeManagementApi.Models
 {
     public class PricingRule
     {

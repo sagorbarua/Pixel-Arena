@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
-using GamingCafe.API.Enums;
+using CafeManagementApi.Enums;
 
-namespace GamingCafe.API.Models
+namespace CafeManagementApi.Models
 {
     public class Booking
     {
