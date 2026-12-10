@@ -1,3 +1,5 @@
+using CafeManagementApi.Models;
+using Microsoft.AspNetCore.Identity;
 using CafeManagementApi.Security;
 using CafeManagementApi.Services;
 using CafeManagementApi.Settings;
@@ -23,6 +25,10 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddJwtAuthentication(
     builder.Configuration);
 
+builder.Services.AddScoped<
+    IPasswordHasher<User>,
+    PasswordHasher<User>>();
+    
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
