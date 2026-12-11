@@ -1,3 +1,6 @@
+using CafeManagementApi.Models;
+using Microsoft.AspNetCore.Identity;
+using CafeManagementApi.Security;
 using CafeManagementApi.Services;
 using CafeManagementApi.Settings;
 using CafeManagementApi.Data;
@@ -16,8 +19,24 @@ builder.Services
         "Google Client ID is required.")
     .ValidateOnStart();
 
-// Authentication service
+// Authentication services
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<JwtService>();
+
+// JWT authentication and authorization
+builder.Services.AddJwtAuthentication(
+    builder.Configuration);
+
+// Admin account initialization
+builder.Services.Configure<AdminSettings>(
+    builder.Configuration.GetSection(
+        AdminSettings.SectionName));
+
+builder.Services.AddScoped<DbSeeder>();
+
+builder.Services.AddScoped<
+    IPasswordHasher<User>,
+    PasswordHasher<User>>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -52,13 +71,24 @@ app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseCors("ReactClient");
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapOpenApi().AllowAnonymous();
+
+    app.MapScalarApiReference().AllowAnonymous();
 }
 
 // Authentication is intentionally not registered until its implementation exists.
+app.UseAuthentication();
+
 app.UseAuthorization();
 app.MapControllers();
+
+// Initialize the administrator when explicitly enabled.
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var seeder = scope.ServiceProvider
+        .GetRequiredService<DbSeeder>();
+
+    await seeder.SeedAdminAsync();
+}
 
 app.Run();
