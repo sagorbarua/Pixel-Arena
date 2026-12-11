@@ -1,23 +1,29 @@
-
 import React from 'react';
+
+// Import reusable components and validation options
 import { AvatarPicker } from '../../components/UI.jsx';
 import { genderOptions } from '../../domain/validation.js';
 
-// ProfileEditor component handles editing and saving user profile information.
+
+// ProfileEditor component allows users to update their profile information
 export default function ProfileEditor({ user, onSave }) {
 
-    // Handles form submission and prevents the page from reloading.
+    // Handle profile form submission
     function submit(event) {
+
+        // Prevent the page from reloading after submission
         event.preventDefault();
 
-        // Collects all form input values and sends them to the parent component.
+        // Collect form input values and send them to the parent component
         onSave(Object.fromEntries(new FormData(event.currentTarget)));
     }
 
+
+    // Render the profile editing form
     return (
         <form onSubmit={submit}>
 
-            {/* Input field for the user's full name */}
+            {/* Full name input field */}
             <label>
                 Full name
                 <input
@@ -27,7 +33,8 @@ export default function ProfileEditor({ user, onSave }) {
                 />
             </label>
 
-            {/* Displays the user's email address without allowing changes */}
+
+            {/* Email address is displayed but cannot be edited */}
             <label>
                 Email
                 <input
@@ -36,7 +43,8 @@ export default function ProfileEditor({ user, onSave }) {
                 />
             </label>
 
-            {/* Input field for the user's phone number with validation */}
+
+            {/* Phone number input with Bangladesh phone number validation */}
             <label>
                 Phone
                 <input
@@ -47,7 +55,8 @@ export default function ProfileEditor({ user, onSave }) {
                 />
             </label>
 
-            {/* Input field for the user's age */}
+
+            {/* Age input field with minimum and maximum age restrictions */}
             <label>
                 Age
                 <input
@@ -60,23 +69,31 @@ export default function ProfileEditor({ user, onSave }) {
                 />
             </label>
 
-            {/* Dropdown menu for selecting the user's gender */}
+
+            {/* Gender selection dropdown */}
             <label>
                 Gender
                 <select
                     name="gender"
                     defaultValue={user.gender}
                 >
+
+                    {/* Generate dropdown options from genderOptions */}
                     {genderOptions.map(gender => (
-                        <option key={gender}>{gender}</option>
+                        <option key={gender}>
+                            {gender}
+                        </option>
                     ))}
+
                 </select>
             </label>
 
-            {/* AvatarPicker allows the user to select a profile avatar */}
+
+            {/* Allow the user to select a profile avatar */}
             <AvatarPicker selectedAvatar={user.avatar} />
 
-            {/* Button to save the updated profile information */}
+
+            {/* Submit button to save updated profile information */}
             <button className="primary full">
                 Save profile
             </button>
