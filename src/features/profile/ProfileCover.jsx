@@ -1,7 +1,23 @@
 import React from 'react';
+
+// Import the profile cover artwork and stylesheet
 import coverUrl from './profile-cover.svg';
 import './profile-cover.css';
-// Decorative, locally bundled artwork; no animation or external requests.
+
+
+// Profile Cover component
 export default function ProfileCover() {
-    return <img className="profile-cover-image" src={coverUrl} alt="" width="960" height="160" />;
+
+    // Decorative, locally bundled artwork
+    // No animation or external network requests
+
+    return (
+        <img
+            className="profile-cover-image"
+            src={coverUrl}
+            alt=""
+            width="960"
+            height="160"
+        />
+    );
 }
