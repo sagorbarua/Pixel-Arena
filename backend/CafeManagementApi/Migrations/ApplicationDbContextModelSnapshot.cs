@@ -30,6 +30,12 @@ namespace CafeManagementApi.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BookingId"));
 
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("ConsoleId")
                         .HasColumnType("int");
 
@@ -52,11 +58,22 @@ namespace CafeManagementApi.Migrations
                     b.Property<int>("NumberOfPlayers")
                         .HasColumnType("int");
 
+                    b.Property<bool>("RefundRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<DateTime>("StartTime")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<decimal>("TotalAmount")
                         .HasPrecision(18, 2)
@@ -67,9 +84,137 @@ namespace CafeManagementApi.Migrations
 
                     b.HasKey("BookingId");
 
+                    b.HasIndex("Status", "EndTime");
+
+                    b.HasIndex("Status", "ExpiresAt");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
                     b.HasIndex("ConsoleId", "StartTime", "EndTime");
 
-                    b.ToTable("Bookings");
+                    b.ToTable("Bookings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Bookings_Amount", "[HourlyRate] > 0 AND [TotalAmount] = [HourlyRate] * [DurationHours]");
+
+                            t.HasCheckConstraint("CK_Bookings_Duration", "[DurationHours] BETWEEN 1 AND 5");
+
+                            t.HasCheckConstraint("CK_Bookings_Players", "[NumberOfPlayers] BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("CK_Bookings_Status", "[Status] IN ('Pending', 'Confirmed', 'Cancelled', 'Expired', 'Completed')");
+
+                            t.HasCheckConstraint("CK_Bookings_TimeRange", "[EndTime] > [StartTime]");
+                        });
+                });
+
+            modelBuilder.Entity("CafeManagementApi.Models.ConsoleStation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ConsoleType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MaintenanceReason")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("Consoles", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Consoles_Status", "[Status] IN ('Available', 'Maintenance', 'Unavailable')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ConsoleType = "PlayStation 5",
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Station 01",
+                            Status = "Available"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            ConsoleType = "PlayStation 5",
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Station 02",
+                            Status = "Available"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            ConsoleType = "Xbox Series X",
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Station 03",
+                            Status = "Available"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            ConsoleType = "Xbox Series S",
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            MaintenanceReason = "Controller servicing",
+                            Name = "Station 04",
+                            Status = "Maintenance"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            ConsoleType = "Nintendo Switch",
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Station 05",
+                            Status = "Available"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            ConsoleType = "PlayStation 4",
+                            CreatedAt = new DateTime(2026, 12, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsDeleted = false,
+                            Name = "Station 06",
+                            Status = "Unavailable"
+                        });
                 });
 
             modelBuilder.Entity("CafeManagementApi.Models.PricingRule", b =>
@@ -92,7 +237,12 @@ namespace CafeManagementApi.Migrations
                     b.HasIndex("NumberOfPlayers")
                         .IsUnique();
 
-                    b.ToTable("PricingRules");
+                    b.ToTable("PricingRules", t =>
+                        {
+                            t.HasCheckConstraint("CK_PricingRules_Players", "[NumberOfPlayers] BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("CK_PricingRules_Rate", "[HourlyRate] > 0");
+                        });
 
                     b.HasData(
                         new
@@ -184,6 +334,21 @@ namespace CafeManagementApi.Migrations
                         .HasFilter("[Username] IS NOT NULL");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("CafeManagementApi.Models.Booking", b =>
+                {
+                    b.HasOne("CafeManagementApi.Models.ConsoleStation", null)
+                        .WithMany()
+                        .HasForeignKey("ConsoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CafeManagementApi.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
