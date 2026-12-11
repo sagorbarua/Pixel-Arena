@@ -2,6 +2,9 @@
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 
+
+// ==================== Authentication and Demo Data ====================
+
 import Auth from './Auth.jsx';
 
 import {
@@ -12,10 +15,16 @@ import {
     seedBookings
 } from './data.js';
 
+
+// ==================== Shared Components and Hooks ====================
+
 import Modal from './components/Modal.jsx';
 import PortalLayout from './components/PortalLayout.jsx';
 
 import { useTheme } from './hooks/useTheme.js';
+
+
+// ==================== Booking Business Logic ====================
 
 import {
     advanceBooking,
@@ -28,6 +37,9 @@ import {
     settleHold
 } from './domain/booking.js';
 
+
+// ==================== Validation and Invoice Services ====================
+
 import {
     validateStation,
     validateProfile,
@@ -36,20 +48,26 @@ import {
 
 import { downloadInvoice } from './services/demoInvoice.js';
 
-// Customer and booking feature components.
+
+// ==================== Customer Components ====================
+
 import Lobby from './features/lobby/Lobby.jsx';
 import Reservation from './features/bookings/Reservation.jsx';
 import Bookings from './features/bookings/Bookings.jsx';
 
-// Payment and invoice components.
+
+// Payment and invoice components
 import Payments from './features/payments/Payments.jsx';
 import InvoicePreview from './features/payments/InvoicePreview.jsx';
 
-// Customer profile components.
+
+// Customer profile components
 import Profile from './features/profile/Profile.jsx';
 import ProfileEditor from './features/profile/ProfileEditor.jsx';
 
-// Admin panel components.
+
+// ==================== Admin Components ====================
+
 import Consoles from './features/admin/Consoles.jsx';
 import StationEditor from './features/admin/StationEditor.jsx';
 import Customers from './features/admin/Customers.jsx';
@@ -58,188 +76,264 @@ import WalkInBooking from './features/admin/WalkInBooking.jsx';
 import LiveStations from './features/admin/LiveStations.jsx';
 
 
+// Main application component
 // The application owns temporary demo state.
 // Real permissions must come from the API.
+
 export default function App() {
 
-    // Navigation hook for moving between application pages.
+    // ==================== Application State ====================
+
+    // Navigation hook for moving between application pages
     const navigate = useNavigate();
 
 
-    // Main application state.
+    // Store registered users and the currently logged-in user ID
     const [users, setUsers] = useState([seedUser, seedAdmin]);
     const [userId, setUserId] = useState(null);
 
+
+    // Store gaming stations and booking information
     const [stations, setStations] = useState(seedStations);
     const [bookings, setBookings] = useState(seedBookings);
 
 
-    // Theme settings for customer and admin panels.
+    // Theme settings for customer and admin panels
     const [theme, setTheme] = useTheme('pa-theme-v2', 'dark');
     const [adminTheme, setAdminTheme] = useTheme('pa-admin-theme-v2', 'light');
 
 
-    // State for modal windows and notification messages.
+    // State for modal windows and notification messages
     const [modal, setModal] = useState(null);
     const [toast, setToast] = useState('');
 
 
-    // Stores the current time for booking and availability checks.
+    // Store the current time for booking and availability checks
     const [now, setNow] = useState(Date.now());
 
 
-    // Finds the currently logged-in user.
+
+    // ==================== User and Booking Information ====================
+
+    // Find the currently logged-in user
     const user = users.find(account => account.id === userId);
 
-    // Checks whether the current user has admin access.
+
+    // Check whether the current user has the admin role
     const isAdmin = user?.role === 'admin';
 
-    // Gets only the bookings belonging to the current customer.
-    const ownBookings = bookings.filter(booking => booking.userId === userId);
+
+    // Get only the bookings belonging to the current customer
+    const ownBookings = bookings.filter(
+        booking => booking.userId === userId
+    );
 
 
-    // Updates the current time every second.
+
+    // ==================== Lifecycle Effects ====================
+
+    // Update the current time every second
     useEffect(() => {
+
         const timer = setInterval(() => setNow(Date.now()), 1000);
 
-        // Clears the timer when the component is unmounted.
+        // Clear the timer when the component is unmounted
         return () => clearInterval(timer);
+
     }, []);
 
 
-    // Automatically updates booking statuses when their time changes.
+    // Automatically update booking statuses based on time
     useEffect(() => {
+
         if (bookings.some(booking => advanceBooking(booking, now) !== booking)) {
+
             setBookings(previous =>
                 previous.map(booking => advanceBooking(booking, now))
             );
+
         }
+
     }, [now, bookings]);
 
 
-    // Automatically hides toast notifications after 4 seconds.
+    // Automatically hide toast notifications after 4 seconds
     useEffect(() => {
+
         if (!toast) return;
 
         const timer = setTimeout(() => setToast(''), 4000);
 
-        // Clears the notification timer when necessary.
+        // Clear the notification timer when necessary
         return () => clearTimeout(timer);
+
     }, [toast]);
 
 
-    // Handles user login and redirects according to their role.
+
+    // ==================== Authentication Functions ====================
+
+    // Handle user login and redirect according to the user's role
     function login(account) {
+
         setUserId(account.id);
 
         navigate(account.role === 'admin' ? '/admin' : '/lobby');
+
     }
 
 
-    // Handles logout and returns the user to the login page.
+    // Handle user logout and return to the login page
     function logout() {
+
         setUserId(null);
         setModal(null);
 
         navigate('/login');
+
     }
 
 
-    // Registers a new user and automatically logs them in.
+    // Register a new user and automatically log them in
     function register(account) {
+
         setUsers(previous => [...previous, account]);
 
         login(account);
+
     }
 
 
-    // Closes the currently open modal window.
+
+    // ==================== Modal and Theme Controls ====================
+
+    // Close the currently open modal window
     function closeModal() {
+
         setModal(null);
+
     }
 
 
-    // Switches the customer theme between light and dark modes.
+    // Switch the customer theme between light and dark modes
     function toggleCustomerTheme() {
+
         setTheme(previous => previous === 'light' ? 'dark' : 'light');
+
     }
 
 
-    // Changes the active theme according to the user's role.
+    // Change the active theme according to the user's role
     function toggleActiveTheme() {
+
         if (isAdmin) {
+
             setAdminTheme(previous => previous === 'light' ? 'dark' : 'light');
+
         } else {
+
             toggleCustomerTheme();
+
         }
+
     }
 
 
-    // Gets customer information associated with a booking.
+
+    // ==================== Customer Information ====================
+
+    // Get customer information associated with a booking
     function getCustomer(booking) {
 
-        // Walk-in bookings use directly provided guest information.
+        // Walk-in bookings use directly provided guest information
         if (booking.bookingSource === 'Walk-in') {
+
             return {
                 name: booking.guestName,
                 phone: booking.guestPhone,
                 email: ''
             };
+
         }
 
-        // Registered bookings use the matching user account.
+
+        // Registered bookings use the matching user account
         return users.find(account => account.id === booking.userId) || {
             name: 'Demo customer',
             email: '',
             phone: '',
         };
+
     }
 
 
-    // Handles booking checkout for both customers and admins.
+
+    // ==================== Booking Checkout ====================
+
+    // Handle booking checkout for both customers and admins
     function checkout(input) {
 
-        // Finds the latest station information.
+        // Find the latest station information
         const currentStation = stations.find(
             station => station.id === input.station?.id
         );
 
+
+        // Combine booking input with the current station information
         const fields = { ...input, station: currentStation };
 
-        // Creates a walk-in booking for admins or a temporary hold for customers.
+
+        // Create a walk-in booking for admins
+        // Create a temporary booking hold for customers
         const booking = isAdmin
             ? createWalkInBooking(fields, bookings, user)
             : createHold({ ...fields, userId: user.id }, bookings);
 
 
-        // Stops checkout if booking creation fails.
+        // Stop checkout if booking creation fails
         if (!booking) {
+
             setToast('Booking rejected. Check customer details and slot availability.');
+
             return;
+
         }
 
-        // Adds the new booking to the booking list.
+
+        // Add the new booking to the booking list
         setBookings(previous => [booking, ...previous]);
 
-        // Determines the destination page according to the user's role.
+
+        // Determine the destination page according to the user's role
         const destination = isAdmin ? '/admin/bookings' : '/bookings';
 
 
-        // Handles cash payments directly.
+
+        // ==================== Cash Payment ====================
+
+        // Handle cash payments directly
         if (booking.paymentMethod === 'Cash') {
+
             navigate(destination);
 
             setToast('Demo cash booking recorded. Invoice available in Payments.');
+
             return;
+
         }
 
 
-        // Handles successful or cancelled demo payments.
+
+        // ==================== Demo Payment Processing ====================
+
+        // Handle successful or cancelled demo payments
         function finishPayment(succeeded) {
 
-            // Updates the booking payment status.
+            // Determine the payment result
             const settled = settleHold(booking, succeeded);
 
+
+            // Update the selected booking's payment status
             setBookings(previous =>
                 previous.map(item =>
                     item.id === booking.id
@@ -248,11 +342,14 @@ export default function App() {
                 )
             );
 
-            // Closes the payment modal and redirects the user.
+
+            // Close the payment modal and redirect the user
             closeModal();
+
             navigate(destination);
 
-            // Displays the payment result.
+
+            // Display the appropriate payment result notification
             setToast(
                 settled.status === 'Expired'
                     ? 'Booking expired.'
@@ -260,24 +357,31 @@ export default function App() {
                         ? 'Demo booking confirmed.'
                         : 'Payment cancelled.'
             );
+
         }
 
 
-        // Displays the bKash sandbox payment modal.
+
+        // ==================== bKash Payment Modal ====================
+
+        // Display the simulated bKash sandbox payment modal
         setModal({
+
             title: 'bKash · Sandbox',
 
             onClose: () => finishPayment(false),
 
             body: (
                 <>
+                    {/* Display booking details and total payment amount */}
                     <p className="panel">
                         {booking.name} · {booking.date} · {booking.time}
                         <br />
                         <b>{formatMoney(booking.amount)}</b>
                     </p>
 
-                    {/* Simulates a successful payment */}
+
+                    {/* Simulate a successful payment */}
                     <button
                         className="primary full bkash"
                         onClick={() => finishPayment(true)}
@@ -285,7 +389,8 @@ export default function App() {
                         Simulate successful payment
                     </button>
 
-                    {/* Cancels the demo payment */}
+
+                    {/* Cancel the demo payment */}
                     <button
                         className="outline full"
                         onClick={() => finishPayment(false)}
@@ -293,36 +398,54 @@ export default function App() {
                         Cancel payment
                     </button>
 
+
+                    {/* Display the sandbox payment notice */}
                     <p className="muted spaced">
                         Demo only. No real money. Slot held for up to 10 minutes.
                     </p>
+
                 </>
             ),
+
         });
+
     }
 
 
-    // Downloads an invoice after checking access permissions.
+
+    // ==================== Invoice Management ====================
+
+    // Download an invoice after checking access permissions
     async function saveInvoice(booking) {
 
-        // Prevents unauthorized invoice access.
+        // Prevent unauthorized invoice access
         if (!canAccessInvoice(user, booking)) return;
 
+
         try {
+
+            // Generate and download the invoice
             await downloadInvoice(booking, getCustomer(booking));
+
         } catch {
+
+            // Display an error if the invoice download fails
             setToast('Invoice download failed. Please try again.');
+
         }
+
     }
 
 
-    // Displays the invoice preview modal.
+    // Display the invoice preview modal
     function showInvoice(booking) {
 
-        // Checks whether the current user can access this invoice.
+        // Check whether the current user can access the invoice
         if (!canAccessInvoice(user, booking)) return;
 
+
         setModal({
+
             title: 'Invoice preview',
 
             body: (
@@ -332,48 +455,71 @@ export default function App() {
                     onDownload={() => saveInvoice(booking)}
                 />
             ),
+
         });
+
     }
 
 
-    // Handles admin booking cancellation requests.
+
+    // ==================== Booking Cancellation ====================
+
+    // Handle admin booking cancellation requests
     function confirmCancellation(booking) {
 
-        // Only admins can cancel bookings with a valid cancellation quote.
+        // Only admins can cancel bookings with a valid cancellation quote
         if (!isAdmin || !getCancellationQuote(booking)) return;
 
 
-        // Displays cancellation details and calculates refund information.
+
+        // Display cancellation details and calculate refund information
         function showQuote(reason = 'customer') {
 
-            const quote = getCancellationQuote(booking, Date.now(), reason);
+            const quote = getCancellationQuote(
+                booking,
+                Date.now(),
+                reason
+            );
 
-            // Stops cancellation if the booking is no longer eligible.
+
+            // Stop cancellation if the booking is no longer eligible
             if (!quote) {
+
                 closeModal();
+
                 setToast('Booking can no longer be cancelled.');
+
                 return;
+
             }
 
 
-            // Confirms cancellation after checking the latest refund amount.
+
+            // Confirm cancellation after checking the latest refund amount
             function confirm() {
 
                 const cancellationTime = Date.now();
 
+
+                // Calculate the current cancellation quote
                 const currentQuote = getCancellationQuote(
                     booking,
                     cancellationTime,
                     reason
                 );
 
-                // Refreshes the quote if the refund amount has changed.
+
+                // Refresh the quote if the refund amount has changed
                 if (!currentQuote || currentQuote.refundAmount !== quote.refundAmount) {
+
                     showQuote(reason);
+
                     return;
+
                 }
 
-                // Updates the selected booking with cancellation information.
+
+                // Update the selected booking with cancellation information
                 setBookings(previous =>
                     previous.map(item =>
                         item.id === booking.id
@@ -382,23 +528,33 @@ export default function App() {
                     )
                 );
 
+
+                // Close the cancellation modal
                 closeModal();
 
+
+                // Notify the admin about the cancellation
                 setToast('Demo cancellation recorded. See Payments for refund details.');
+
             }
 
 
-            // Displays the cancellation confirmation modal.
+
+            // ==================== Cancellation Modal ====================
+
             setModal({
+
                 title: 'Cancel booking?',
 
                 body: (
                     <>
+                        {/* Display booking information */}
                         <p>
                             {booking.name} · {booking.date} · {booking.time}
                         </p>
 
-                        {/* Selects the reason for cancellation */}
+
+                        {/* Select the reason for cancellation */}
                         <label htmlFor="cancellation-reason">
                             Cancellation reason
                         </label>
@@ -408,21 +564,31 @@ export default function App() {
                             value={reason}
                             onChange={event => showQuote(event.target.value)}
                         >
-                            <option value="customer">Customer request</option>
-                            <option value="cafe">Café or console issue</option>
+                            <option value="customer">
+                                Customer request
+                            </option>
+
+                            <option value="cafe">
+                                Café or console issue
+                            </option>
                         </select>
 
 
-                        {/* Displays payment and refund calculations */}
+                        {/* Display payment and refund calculations */}
                         <div className="panel">
+
                             <p>Original payment: {formatMoney(booking.amount)}</p>
+
                             <p>Cancellation fee: {formatMoney(quote.cancellationFee)}</p>
+
                             <p>Refund amount: {formatMoney(quote.refundAmount)}</p>
+
                             <p>Net payment: {formatMoney(quote.retainedAmount)}</p>
+
                         </div>
 
 
-                        {/* Explains the applicable refund condition */}
+                        {/* Explain the applicable refund condition */}
                         <p className="muted spaced">
                             {quote.refundAmount === 0
                                 ? 'No refund applies within 30 minutes of the scheduled start.'
@@ -432,7 +598,7 @@ export default function App() {
                         </p>
 
 
-                        {/* Confirms cancellation or refund */}
+                        {/* Confirm cancellation or refund */}
                         <button
                             className="danger full"
                             onClick={confirm}
@@ -444,25 +610,36 @@ export default function App() {
                                     : 'Simulate refund and cancel'}
                         </button>
 
-                        {/* Closes the cancellation modal */}
+
+                        {/* Close the cancellation modal without cancelling */}
                         <button
                             className="outline full"
                             onClick={closeModal}
                         >
                             Go back
                         </button>
+
                     </>
                 ),
+
             });
+
         }
 
-        // Opens the initial cancellation quote.
+
+        // Open the initial cancellation quote
         showQuote();
+
     }
 
 
-    // Ends an active booking session.
+
+    // ==================== Session Management ====================
+
+    // End an active gaming session
     function finishSession(booking) {
+
+        // Update the selected booking using the session-ending function
         setBookings(previous =>
             previous.map(item =>
                 item.id === booking.id
@@ -470,41 +647,56 @@ export default function App() {
                     : item
             )
         );
+
     }
 
 
-    // Opens the station editor for adding or editing gaming stations.
+
+    // ==================== Station Management ====================
+
+    // Open the station editor for adding or editing gaming stations
     function editStation(station) {
 
-        // Only admins can manage gaming stations.
+        // Only admins can manage gaming stations
         if (!isAdmin) return;
 
 
-        // Validates and saves station information.
+
+        // Validate and save station information
         function save(fields) {
 
             const data = validateStation(fields);
 
-            // Checks whether the station details are valid.
+
+            // Check whether the station details are valid
             if (!data) {
+
                 setToast('Enter a valid station name, type and status.');
+
                 return;
+
             }
 
-            // Prevents duplicate station names.
+
+            // Prevent duplicate station names
             const duplicate = stations.some(
                 item =>
                     item.id !== station?.id &&
                     item.name.toLowerCase() === data.name.toLowerCase()
             );
 
+
+            // Display an error if the station name already exists
             if (duplicate) {
+
                 setToast('Station name already exists.');
+
                 return;
+
             }
 
 
-            // Updates an existing station or adds a new station.
+            // Update an existing station or add a new station
             setStations(previous =>
                 station
                     ? previous.map(item =>
@@ -515,17 +707,22 @@ export default function App() {
                     : [...previous, { id: Date.now(), color: '#b3a7ff', ...data }]
             );
 
+
             closeModal();
+
             setToast('Console saved.');
+
         }
 
 
-        // Generates a default name for a new station.
+
+        // Generate a default name for a new gaming station
         const defaultName = `Station ${String(stations.length + 1).padStart(2, '0')}`;
 
 
-        // Displays the station editor modal.
+        // Display the station editor modal
         setModal({
+
             title: station ? 'Edit console' : 'Add gaming station',
 
             body: (
@@ -535,27 +732,39 @@ export default function App() {
                     onSave={save}
                 />
             ),
+
         });
+
     }
 
 
-    // Displays the admin menu for managing a gaming station.
+
+    // ==================== Station Management Menu ====================
+
+    // Display the admin menu for managing a gaming station
     function stationMenu(station) {
 
-        // Only admins can access station management options.
+        // Only admins can access station management options
         if (!isAdmin) return;
 
 
-        // Changes the status of the selected station.
+
+        // ==================== Station Status Update ====================
+
+        // Change the status of the selected station
         function changeStatus(status) {
 
-            // Opens the editor when maintenance details are needed.
+            // Open the station editor when maintenance details are needed
             if (status === 'Under Maintenance') {
+
                 editStation({ ...station, status });
+
                 return;
+
             }
 
-            // Updates station status and clears its maintenance reason.
+
+            // Update station status and clear the maintenance reason
             setStations(previous =>
                 previous.map(item =>
                     item.id === station.id
@@ -564,55 +773,77 @@ export default function App() {
                 )
             );
 
+
             closeModal();
+
         }
 
 
-        // Handles station deletion requests.
+
+        // ==================== Station Deletion ====================
+
+        // Handle station deletion requests
         function requestDeletion() {
 
-            // Prevents deletion when the station has booking history.
+            // Prevent deletion when the station has booking history
             if (bookings.some(booking => booking.station === station.id)) {
+
                 setToast('Station has booking history; mark unavailable instead.');
+
                 return;
+
             }
 
 
-            // Removes the selected station after confirmation.
+            // Remove the selected station after confirmation
             function remove() {
+
                 setStations(previous =>
                     previous.filter(item => item.id !== station.id)
                 );
 
                 closeModal();
+
             }
 
-            // Displays the station deletion confirmation.
+
+            // Display the station deletion confirmation modal
             setModal({
+
                 title: 'Delete console?',
 
                 body: (
-                    <button className="danger" onClick={remove}>
+                    <button
+                        className="danger"
+                        onClick={remove}
+                    >
                         Confirm deletion
                     </button>
                 ),
+
             });
+
         }
 
 
-        // Displays station management options.
+
+        // ==================== Station Options Modal ====================
+
+        // Display station management options
         setModal({
+
             title: station.name,
 
             body: (
                 <div className="menu">
 
-                    {/* Opens the station editor */}
+                    {/* Open the station editor */}
                     <button onClick={() => editStation(station)}>
                         ✎ Edit console
                     </button>
 
-                    {/* Displays available station statuses */}
+
+                    {/* Display available station statuses */}
                     {stationStatuses.map(status => (
                         <button
                             key={status}
@@ -622,7 +853,8 @@ export default function App() {
                         </button>
                     ))}
 
-                    {/* Opens the station deletion process */}
+
+                    {/* Open the station deletion process */}
                     <button
                         className="danger"
                         onClick={requestDeletion}
@@ -632,25 +864,36 @@ export default function App() {
 
                 </div>
             ),
+
         });
+
     }
 
 
-    // Opens the profile editor for the current user.
+
+    // ==================== Profile Management ====================
+
+    // Open the profile editor for the current user
     function editProfile() {
 
-        // Validates and saves updated profile information.
+
+        // Validate and save updated profile information
         function save(fields) {
 
             const validated = validateProfile(fields);
 
-            // Displays an error if profile information is invalid.
+
+            // Display an error if profile information is invalid
             if (!validated) {
+
                 setToast('Invalid profile details.');
+
                 return;
+
             }
 
-            // Updates the current user's information.
+
+            // Update the current user's information
             setUsers(previous =>
                 previous.map(account =>
                     account.id === userId
@@ -659,13 +902,18 @@ export default function App() {
                 )
             );
 
+
             closeModal();
+
             setToast('Profile updated.');
+
         }
 
 
-        // Displays the profile editor modal.
+
+        // Display the profile editor modal
         setModal({
+
             title: 'Edit profile',
 
             body: (
@@ -674,12 +922,18 @@ export default function App() {
                     onSave={save}
                 />
             ),
+
         });
+
     }
 
 
-    // Displays the authentication page when no user is logged in.
+
+    // ==================== Authentication Screen ====================
+
+    // Display the authentication page when no user is logged in
     if (!user) {
+
         return (
             <Auth
                 users={users}
@@ -689,13 +943,16 @@ export default function App() {
                 toggle={toggleCustomerTheme}
             />
         );
+
     }
 
 
-    // Modal and toast notification overlay.
+
+    // ==================== Modal and Notification Overlay ====================
+
     const overlay = (
         <>
-            {/* Displays the active modal window */}
+            {/* Display the active modal window */}
             {modal && (
                 <Modal
                     title={modal.title}
@@ -705,17 +962,24 @@ export default function App() {
                 </Modal>
             )}
 
-            {/* Displays notification messages */}
+
+            {/* Display toast notification messages */}
             {toast && (
-                <div className="toast" role="status">
+                <div
+                    className="toast"
+                    role="status"
+                >
                     {toast}
                 </div>
             )}
+
         </>
     );
 
 
-    // Main application layout and page routing.
+
+    // ==================== Main Application Layout ====================
+
     return (
         <PortalLayout
             isAdmin={isAdmin}
@@ -725,12 +989,15 @@ export default function App() {
             overlay={overlay}
         >
 
-            {/* Defines the application routes according to user role */}
+            {/* Define application routes according to the user's role */}
             <Routes>
 
-                {/* Admin panel routes */}
+                {/* ==================== Admin Panel Routes ==================== */}
+
                 {isAdmin ? (
                     <>
+
+                        {/* Admin Dashboard */}
                         <Route
                             path="/admin"
                             element={
@@ -743,6 +1010,8 @@ export default function App() {
                             }
                         />
 
+
+                        {/* Live Gaming Stations */}
                         <Route
                             path="/admin/live-stations"
                             element={
@@ -755,6 +1024,8 @@ export default function App() {
                             }
                         />
 
+
+                        {/* Walk-in Booking Page */}
                         <Route
                             path="/admin/walk-in"
                             element={
@@ -767,6 +1038,8 @@ export default function App() {
                             }
                         />
 
+
+                        {/* Console Management Page */}
                         <Route
                             path="/admin/consoles"
                             element={
@@ -778,6 +1051,8 @@ export default function App() {
                             }
                         />
 
+
+                        {/* Booking Management Page */}
                         <Route
                             path="/admin/bookings"
                             element={
@@ -792,6 +1067,8 @@ export default function App() {
                             }
                         />
 
+
+                        {/* Customer Management Page */}
                         <Route
                             path="/admin/customers"
                             element={
@@ -802,6 +1079,8 @@ export default function App() {
                             }
                         />
 
+
+                        {/* Admin Payment History Page */}
                         <Route
                             path="/admin/payments"
                             element={
@@ -814,16 +1093,24 @@ export default function App() {
                                 />
                             }
                         />
+
                     </>
                 ) : (
 
-                    /* Customer panel routes */
+                    /* ==================== Customer Panel Routes ==================== */
+
                     <>
+
+                        {/* Customer Lobby Page */}
                         <Route
                             path="/lobby"
-                            element={<Lobby stations={stations} />}
+                            element={
+                                <Lobby stations={stations} />
+                            }
                         />
 
+
+                        {/* Station Reservation Page */}
                         <Route
                             path="/book/:id"
                             element={
@@ -836,11 +1123,20 @@ export default function App() {
                             }
                         />
 
+
+                        {/* Customer Booking History */}
                         <Route
                             path="/bookings"
-                            element={<Bookings bookings={ownBookings} now={now} />}
+                            element={
+                                <Bookings
+                                    bookings={ownBookings}
+                                    now={now}
+                                />
+                            }
                         />
 
+
+                        {/* Customer Payment History */}
                         <Route
                             path="/payments"
                             element={
@@ -852,6 +1148,8 @@ export default function App() {
                             }
                         />
 
+
+                        {/* Customer Profile Page */}
                         <Route
                             path="/profile"
                             element={
@@ -862,10 +1160,15 @@ export default function App() {
                                 />
                             }
                         />
+
                     </>
                 )}
 
-                {/* Redirects unknown routes to the appropriate home page */}
+
+
+                {/* ==================== Default Route ==================== */}
+
+                {/* Redirect unknown routes to the appropriate home page */}
                 <Route
                     path="*"
                     element={
