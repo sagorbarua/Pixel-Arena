@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using CafeManagementApi.Models;
 using Microsoft.AspNetCore.Identity;
 using CafeManagementApi.Security;
@@ -22,6 +23,7 @@ builder.Services
 // Authentication services
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtService>();
+builder.Services.AddScoped<ConsoleService>();
 
 // JWT authentication and authorization
 builder.Services.AddJwtAuthentication(
@@ -44,7 +46,15 @@ if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("ConnectionStrings:DefaultConnection is not configured.");
 }
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter<ConsoleStatus>(
+                namingPolicy: null,
+                allowIntegerValues: false));
+    });
+    
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddAuthorization();
