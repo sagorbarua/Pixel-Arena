@@ -92,45 +92,122 @@ public class ApplicationDbContext : DbContext
     // BOOKING CONFIGURATION
     // ==========================================
 
-    private static void ConfigureBookings(ModelBuilder modelBuilder)
+    private static void ConfigureBookings(
+    ModelBuilder modelBuilder)
+{
+    var bookings = modelBuilder.Entity<Booking>();
+
+    bookings.ToTable("Bookings");
+
+    bookings.Property(b => b.HourlyRate)
+        .HasPrecision(18, 2);
+
+    bookings.Property(b => b.TotalAmount)
+        .HasPrecision(18, 2);
+
+    bookings.Property(b => b.Status)
+        .HasConversion<string>()
+        .HasMaxLength(20)
+        .IsRequired();
+
+    bookings.Property(b => b.RowVersion)
+        .IsRowVersion();
+
+    // Booking belongs to a customer.
+    bookings.HasOne<User>()
+        .WithMany()
+        .HasForeignKey(b => b.UserId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    // Booking belongs to a gaming station.
+    bookings.HasOne<ConsoleStation>()
+        .WithMany()
+        .HasForeignKey(b => b.ConsoleId)
+        .OnDelete(DeleteBehavior.Restrict);
+
+    // Optimize availability queries.
+    bookings.HasIndex(b => new
     {
-        var bookings = modelBuilder.Entity<Booking>();
+        b.ConsoleId,
+        b.StartTime,
+        b.EndTime
+    });
 
-        // Configure monetary precision
-        bookings.Property(b => b.HourlyRate)
-            .HasPrecision(18, 2);
+    // Optimize customer booking history.
+    bookings.HasIndex(b => new
+    {
+        b.UserId,
+        b.CreatedAt
+    });
 
-        bookings.Property(b => b.TotalAmount)
-            .HasPrecision(18, 2);
+    // Optimize background processing.
+    bookings.HasIndex(b => new
+    {
+        b.Status,
+        b.ExpiresAt
+    });
 
-        // Improve time-slot and overlapping booking queries
-        bookings.HasIndex(b => new
-        {
-            b.ConsoleId,
-            b.StartTime,
-            b.EndTime
-        });
-    }
+    bookings.HasIndex(b => new
+    {
+        b.Status,
+        b.EndTime
+    });
+
+    // Database-level validation.
+    bookings.ToTable(table =>
+    {
+        table.HasCheckConstraint(
+            "CK_Bookings_Players",
+            "[NumberOfPlayers] BETWEEN 1 AND 4");
+
+        table.HasCheckConstraint(
+            "CK_Bookings_Duration",
+            "[DurationHours] BETWEEN 1 AND 5");
+
+        table.HasCheckConstraint(
+            "CK_Bookings_TimeRange",
+            "[EndTime] > [StartTime]");
+
+        table.HasCheckConstraint(
+            "CK_Bookings_Amount",
+            "[HourlyRate] > 0 AND " +
+            "[TotalAmount] = [HourlyRate] * [DurationHours]");
+
+        table.HasCheckConstraint(
+            "CK_Bookings_Status",
+            "[Status] IN ('Pending', 'Confirmed', " +
+            "'Cancelled', 'Expired', 'Completed')");
+    });
+}
 
     // ==========================================
     // PRICING RULE CONFIGURATION
     // ==========================================
 
     private static void ConfigurePricingRules(
-        ModelBuilder modelBuilder)
+    ModelBuilder modelBuilder)
+{
+    var pricingRules = modelBuilder.Entity<PricingRule>();
+
+    pricingRules.HasIndex(p => p.NumberOfPlayers)
+        .IsUnique();
+
+    pricingRules.Property(p => p.HourlyRate)
+        .HasPrecision(18, 2);
+
+    pricingRules.ToTable(table =>
     {
-        var pricingRules = modelBuilder.Entity<PricingRule>();
+        table.HasCheckConstraint(
+            "CK_PricingRules_Players",
+            "[NumberOfPlayers] BETWEEN 1 AND 4");
 
-        // Only one pricing rule per player count
-        pricingRules.HasIndex(p => p.NumberOfPlayers)
-            .IsUnique();
+        table.HasCheckConstraint(
+            "CK_PricingRules_Rate",
+            "[HourlyRate] > 0");
+    });
 
-        // Configure monetary precision
-        pricingRules.Property(p => p.HourlyRate)
-            .HasPrecision(18, 2);
-
-        SeedPricingRules(modelBuilder);
-    }
+    SeedPricingRules(modelBuilder);
+}
 
     // ==========================================
     // DEFAULT CONSOLE SEED DATA

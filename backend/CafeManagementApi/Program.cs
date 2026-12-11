@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using CafeManagementApi.Models;
+using CafeManagementApi.Enums;
 using Microsoft.AspNetCore.Identity;
 using CafeManagementApi.Security;
 using CafeManagementApi.Services;
@@ -24,6 +25,10 @@ builder.Services
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<ConsoleService>();
+builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<PricingService>();
+
+builder.Services.AddScoped<IBookingService, BookingService>();
 
 // JWT authentication and authorization
 builder.Services.AddJwtAuthentication(
@@ -53,8 +58,13 @@ builder.Services.AddControllers()
             new JsonStringEnumConverter<ConsoleStatus>(
                 namingPolicy: null,
                 allowIntegerValues: false));
+
+        options.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter<BookingStatus>(
+                namingPolicy: null,
+                allowIntegerValues: false));
     });
-    
+
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddAuthorization();
@@ -73,6 +83,20 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod();
     });
 });
+
+builder.Services
+    .AddOptions<BookingSettings>()
+    .Bind(builder.Configuration.GetSection(
+        BookingSettings.SectionName))
+    .Validate(
+        settings =>
+            settings.OpeningHour >= 0 &&
+            settings.ClosingHour <= 23 &&
+            settings.OpeningHour < settings.ClosingHour &&
+            settings.PendingExpiryMinutes > 0 &&
+            settings.RefundCutoffMinutes >= 0,
+        "Invalid booking configuration.")
+    .ValidateOnStart();
 
 var app = builder.Build();
 

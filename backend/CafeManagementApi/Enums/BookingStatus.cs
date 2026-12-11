@@ -1,11 +1,10 @@
-namespace CafeManagementApi.Enums
+namespace CafeManagementApi.Enums;
+
+public enum BookingStatus
 {
-    public enum BookingStatus
-    {
-        Pending = 0,
-        Confirmed = 1,
-        Cancelled = 2,
-        Expired = 3,
-        Completed = 4
-    }
+    Pending = 1,
+    Confirmed = 2,
+    Cancelled = 3,
+    Expired = 4,
+    Completed = 5
 }
