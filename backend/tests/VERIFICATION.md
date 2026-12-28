@@ -1,0 +1,13 @@
+# Backend verification — 28 December 2026
+- Environment: .NET SDK 10.0.405, ASP.NET Core runtime 10.0.16, local Linux.
+- Final build: succeeded with 0 warnings, 0 errors.
+- HTTP test suite: 134 HTTP checks passed and all domain assertions passed.
+- Coverage: all 36 operations described by the generated OpenAPI schema exercised. Health and Scalar UI routes also checked.
+- Database: SQLite development database was newly created and used for real HTTP tests; SQL Server EF migration generated and checked against the current model (no pending model changes); SQL Server migration script generated. No running SQL Server was available for applying the migration.
+- Payment: local development mock only. Checked booking hold, success/failure/cancel, idempotent checkout creation and repeat callbacks, invoice, late callback after expiry, refund and no-refund behavior.
+- Authentication: real JWT and password-hash sign-in; fake external identity for onboarding; unconfigured Google request correctly rejected, real Google verification not exercised.
+- PDF: PDF bytes returned and PDF access control verified; CSV exports downloaded.
+- Background tasks: forced clock-related fixture values in disposable test DB; automatic expiry independently observed and completion sweep verified.
+- Admin: role restrictions, console CRUD, filtering, user pagination, daily/monthly/yearly report, CSV exports, active-session manual termination.
+- External integrations requiring credentials: actual Google OAuth, bKash sandbox calls, SMTP delivery, and a SQL Server instance are not live-tested. No payment or email was sent to an external service.
+- Source archive excludes build outputs, database files, real credentials and frontend code.

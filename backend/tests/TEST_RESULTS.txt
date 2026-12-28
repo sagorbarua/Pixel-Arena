@@ -1,0 +1,165 @@
+PASS 200 GET    /health
+PASS 200 GET    /openapi/v1.json
+PASS 200 GET    /scalar/v1
+PASS 401 GET    /api/consoles
+PASS 503 POST   /api/auth/google
+PASS 400 POST   /api/auth/google
+PASS 401 POST   /api/auth/login
+PASS 200 POST   /api/auth/login
+PASS 200 POST   /api/auth/login
+PASS 200 POST   /api/auth/dev-google
+PASS assertion: new identity requires profile
+PASS 403 GET    /api/consoles
+PASS 400 POST   /api/auth/complete-profile
+PASS 409 POST   /api/auth/complete-profile
+PASS 200 POST   /api/auth/complete-profile
+PASS 200 GET    /api/auth/me
+PASS 200 PUT    /api/auth/profile
+PASS 409 POST   /api/auth/complete-profile
+PASS 200 POST   /api/auth/dev-google
+PASS assertion: returning identity gets full access
+PASS 200 GET    /api/consoles
+PASS assertion: six seeded consoles
+PASS 200 GET    /api/consoles/1
+PASS 404 GET    /api/consoles/99999
+PASS 200 GET    /api/pricing
+PASS 200 POST   /api/pricing/quote
+PASS assertion: server computes correct quote
+PASS 400 POST   /api/pricing/quote
+PASS 403 PUT    /api/pricing/1
+PASS 200 PUT    /api/pricing/1
+PASS 200 PUT    /api/pricing/1
+PASS 201 POST   /api/consoles
+PASS 200 PUT    /api/consoles/7
+PASS 204 DELETE /api/consoles/7
+PASS 403 POST   /api/consoles
+PASS 200 GET    /api/consoles/1/slots?date=2026-12-29&durationHours=2
+PASS 400 GET    /api/consoles/1/slots?date=2026-12-29&durationHours=6
+PASS 409 POST   /api/bookings
+PASS 400 POST   /api/bookings
+PASS 400 POST   /api/bookings
+PASS 400 POST   /api/bookings
+PASS 201 POST   /api/bookings
+PASS assertion: pending and server-calculated amount
+PASS 409 POST   /api/bookings
+PASS 404 GET    /api/bookings/4
+PASS 200 GET    /api/bookings/4
+PASS 200 GET    /api/bookings/my
+PASS 200 GET    /api/consoles/1/slots?date=2026-12-29&durationHours=1
+PASS assertion: pending hold disables slot
+PASS 404 POST   /api/payments/create
+PASS 200 POST   /api/payments/create
+PASS 200 POST   /api/payments/create
+PASS assertion: checkout creation is idempotent
+PASS 200 GET    /api/payments/mock-checkout/MOCK-80c3c3ef013f4270960ede1a26a31e27
+PASS 302 GET    /api/payments/callback?paymentID=MOCK-80c3c3ef013f4270960ede1a26a31e27&status=success
+PASS 200 GET    /api/payments/4
+PASS assertion: verified success has invoice
+PASS 302 GET    /api/payments/callback?paymentID=MOCK-80c3c3ef013f4270960ede1a26a31e27&status=success
+PASS 200 GET    /api/payments/4
+PASS assertion: callback replay preserves invoice
+PASS 404 GET    /api/payments/4
+PASS 200 GET    /api/payments/my
+PASS 200 GET    /api/invoices/4/download
+PASS assertion: invoice is a real PDF
+PASS 404 GET    /api/invoices/4/download
+PASS 200 GET    /api/invoices/4/download
+PASS 409 DELETE /api/consoles/1
+PASS 404 POST   /api/bookings/4/cancel
+PASS 200 POST   /api/bookings/4/cancel
+PASS 200 GET    /api/payments/4
+PASS assertion: early cancellation refunds
+PASS 200 GET    /api/invoices/4/download
+PASS 409 POST   /api/bookings/4/cancel
+PASS 201 POST   /api/bookings
+PASS 409 POST   /api/bookings
+PASS assertion: simultaneous overlap yields exactly one successful hold
+PASS 200 POST   /api/bookings/5/cancel
+PASS 201 POST   /api/bookings
+PASS 200 POST   /api/payments/create
+PASS 200 POST   /api/payments/create
+PASS assertion: checkout creation is idempotent
+PASS 200 GET    /api/payments/mock-checkout/MOCK-c2401e5ef358407795d8fd4e34df4e03
+PASS 302 GET    /api/payments/callback?paymentID=MOCK-c2401e5ef358407795d8fd4e34df4e03&status=failure
+PASS 200 GET    /api/payments/5
+PASS assertion: gateway failure mapped
+PASS 404 GET    /api/invoices/5/download
+PASS 201 POST   /api/bookings
+PASS 200 POST   /api/payments/create
+PASS 200 POST   /api/payments/create
+PASS assertion: checkout creation is idempotent
+PASS 200 GET    /api/payments/mock-checkout/MOCK-890d230433b24c68a84197cfb2781825
+PASS 302 GET    /api/payments/callback?paymentID=MOCK-890d230433b24c68a84197cfb2781825&status=cancel
+PASS 200 GET    /api/payments/6
+PASS assertion: gateway cancel mapped
+PASS 404 GET    /api/invoices/6/download
+PASS 201 POST   /api/bookings
+PASS 200 POST   /api/admin/maintenance/sweep
+PASS 200 GET    /api/bookings/8
+PASS assertion: expiry sweep frees booking
+PASS 409 POST   /api/payments/create
+PASS 201 POST   /api/bookings
+PASS 200 POST   /api/payments/create
+PASS 200 POST   /api/payments/create
+PASS assertion: checkout creation is idempotent
+PASS 200 GET    /api/payments/mock-checkout/MOCK-22eb00603e7d4e6e969093addb557275
+PASS 302 GET    /api/payments/callback?paymentID=MOCK-22eb00603e7d4e6e969093addb557275&status=success
+PASS 200 GET    /api/payments/7
+PASS 409 POST   /api/bookings/9/cancel
+PASS 403 POST   /api/bookings/9/end
+PASS 200 POST   /api/bookings/9/end
+PASS assertion: manual end changes state
+PASS 201 POST   /api/bookings
+PASS 200 POST   /api/payments/create
+PASS 200 POST   /api/payments/create
+PASS assertion: checkout creation is idempotent
+PASS 200 GET    /api/payments/mock-checkout/MOCK-1bf9e8b8b16d4e259b3bf84c5b82489f
+PASS 302 GET    /api/payments/callback?paymentID=MOCK-1bf9e8b8b16d4e259b3bf84c5b82489f&status=success
+PASS 200 GET    /api/payments/8
+PASS 200 POST   /api/admin/maintenance/sweep
+PASS 200 GET    /api/bookings/10
+PASS assertion: session completion sweep
+PASS 201 POST   /api/bookings
+PASS 200 POST   /api/payments/create
+PASS 200 POST   /api/payments/create
+PASS assertion: checkout creation is idempotent
+PASS 200 GET    /api/payments/mock-checkout/MOCK-5b1408124ef248b2aee928c4bafe4e47
+PASS 302 GET    /api/payments/callback?paymentID=MOCK-5b1408124ef248b2aee928c4bafe4e47&status=success
+PASS 200 GET    /api/payments/9
+PASS 200 POST   /api/bookings/11/cancel
+PASS 200 GET    /api/payments/9
+PASS assertion: late cancellation no refund
+PASS 201 POST   /api/bookings
+PASS 200 POST   /api/payments/create
+PASS 302 GET    /api/payments/callback?paymentID=MOCK-b8b4f8a9454e444887f6a578b6ee39e9&status=success
+PASS 200 GET    /api/payments/10
+PASS assertion: late payment refunded rather than confirming expired slot
+PASS 200 GET    /api/bookings/12
+PASS assertion: late payment leaves slot expired
+PASS 201 POST   /api/bookings
+PASS 200 GET    /api/bookings/13
+PASS 200 GET    /api/bookings/13
+PASS 200 GET    /api/bookings/13
+PASS 200 GET    /api/bookings/13
+PASS 200 GET    /api/bookings/13
+PASS 200 GET    /api/bookings/13
+PASS assertion: background worker automatically expires a hold without manual sweep
+PASS 403 GET    /api/admin/dashboard
+PASS 200 GET    /api/admin/dashboard
+PASS 200 GET    /api/admin/bookings?status=Completed&consoleId=1
+PASS 200 GET    /api/admin/payments
+PASS 200 GET    /api/admin/users?sort=hours&page=1&pageSize=10
+PASS 400 GET    /api/admin/users?page=0
+PASS 200 GET    /api/admin/income?group=daily
+PASS 200 GET    /api/admin/income?group=monthly
+PASS 200 GET    /api/admin/income?group=yearly
+PASS 400 GET    /api/admin/income?group=bad
+PASS 200 GET    /api/admin/export/users
+PASS assertion: CSV users generated
+PASS 200 GET    /api/admin/export/payments
+PASS assertion: CSV payments generated
+PASS 200 GET    /api/admin/export/income
+PASS assertion: CSV income generated
+PASS 403 POST   /api/admin/maintenance/sweep
+PASS assertion: all 36 OpenAPI operations exercised; uncovered=[]
+RESULT: 134 HTTP checks passed; 36 OpenAPI operations exercised. All assertions passed.
