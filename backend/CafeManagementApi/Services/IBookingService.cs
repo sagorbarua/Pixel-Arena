@@ -33,4 +33,8 @@ public interface IBookingService
         int userId,
         int bookingId,
         CancellationToken cancellationToken = default);
+
+        Task<IReadOnlyList<AdminBookingResponseDto>>
+    GetAdminBookingsAsync(
+        CancellationToken cancellationToken = default);
 }

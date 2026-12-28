@@ -186,6 +186,20 @@ public sealed class BookingsController : ControllerBase
         }
     }
 
+    [HttpGet("admin")]
+    [Authorize(Roles = AuthConstants.AdminRole)]
+    public async Task<ActionResult<IReadOnlyList<AdminBookingResponseDto>>>
+    GetAdminBookings(
+        CancellationToken cancellationToken)
+{
+    var bookings = await _bookingService
+        .GetAdminBookingsAsync(cancellationToken);
+
+    return Ok(bookings);
+}
+
+
+
     // ==========================================
     // EXTRACT USER ID FROM JWT TOKEN
     // ==========================================

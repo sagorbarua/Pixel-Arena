@@ -79,7 +79,7 @@ public sealed class BookingService : IBookingService
             endTime,
             BangladeshTimeZone);
 
-        // Validate café operating hours
+        // Validate cafÃ© operating hours
         ValidateOpeningHours(localStart, localEnd);
 
         try
@@ -355,6 +355,45 @@ public sealed class BookingService : IBookingService
     }
 
     // ==========================================
+    // GET ALL BOOKINGS (ADMIN)
+    // ==========================================
+
+    public async Task<IReadOnlyList<AdminBookingResponseDto>>
+        GetAdminBookingsAsync(
+            CancellationToken cancellationToken = default)
+    {
+        var bookings = await (
+            from booking in _context.Bookings.AsNoTracking()
+
+            join user in _context.Users
+                on booking.UserId equals user.Id
+
+            join console in _context.Consoles.IgnoreQueryFilters()
+                on booking.ConsoleId equals console.Id
+
+            orderby booking.CreatedAt descending
+
+            select new
+            {
+                Booking = booking,
+                CustomerName = user.FullName
+                    ?? user.Username
+                    ?? "Unknown",
+                ConsoleName = console.Name
+            }
+        ).ToListAsync(cancellationToken);
+
+        return bookings.Select(item =>
+            new AdminBookingResponseDto
+            {
+                Booking = MapToResponse(item.Booking),
+                CustomerName = item.CustomerName,
+                ConsoleName = item.ConsoleName
+            }
+        ).ToList();
+    }
+
+    // ==========================================
     // GET SINGLE BOOKING
     // ==========================================
 
@@ -498,7 +537,7 @@ public sealed class BookingService : IBookingService
             localEnd > closing)
         {
             throw new BookingException(
-                "Booking must be within café opening hours.",
+                "Booking must be within cafÃ© opening hours.",
                 StatusCodes.Status400BadRequest);
         }
 
